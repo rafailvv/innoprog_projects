@@ -2,7 +2,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import './App.css'
 import Register from './pages/Register'
 import Login from './pages/Login'
-import { useContext, useEffect } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { Context } from './main'
 import AllProjects from './pages/AllProjects'
 import Project from './pages/Project'
@@ -136,7 +136,7 @@ function App() {
         }
     ]
     const { store } = useContext(Context)
-    const router = createBrowserRouter(routers)
+    const [router] = useState(() => createBrowserRouter(routers))
     useEffect(() => {
         if (localStorage.getItem('token')) {
             store.checkAuth()

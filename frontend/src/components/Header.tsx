@@ -40,15 +40,16 @@ function Header({ changeProjectsTab, disabledTabs }: { changeProjectsTab?: (tab:
             marginBottom: '20px',
             // marginTop: '20px',
         }}>
-            <Toolbar sx={{ p: '5px' }}>
-                <Button onClick={() => navigator('/projects')}>
-                    <img src={logo} alt="Logo" style={{ height: '50px' }} />
+            <Toolbar sx={{ p: '5px', flexWrap: 'wrap', gap: 1, minWidth: 0 }}>
+                <Button onClick={() => navigator('/projects')} sx={{flexShrink:0,p:0}}>
+                    <img src={logo} alt="Logo" style={{ height: '50px', width: '140px', objectFit: 'contain' }} />
                 </Button>
-                <Box visibility={store.isAuth ? 'visible' : 'hidden'} sx={{ flexGrow: 1 }}>
+                <Box visibility={store.isAuth ? 'visible' : 'hidden'} sx={{ display:store.isAuth ? 'block' : 'none', flexGrow: 1, minWidth:0, order:{xs:3,md:0}, width:{xs:'100%',md:'auto'} }}>
                     <Tabs
                         value={activeTab}
                         aria-label="project tabs"
-                        centered
+                        variant="scrollable"
+                        scrollButtons="auto"
                         onChange={(_, newValue) => {
                             setActiveTab(newValue);
                             changeProjectsTab ? changeProjectsTab(newValue) : navigator('/projects');
@@ -70,14 +71,14 @@ function Header({ changeProjectsTab, disabledTabs }: { changeProjectsTab?: (tab:
                     </>
                 ) : (
                     <>
-                        <Button onClick={handleLoginClick}>Авторизироваться</Button>
+                        <Button onClick={handleLoginClick} sx={{ml:'auto',fontSize:{xs:12,sm:14}}}>Авторизироваться</Button>
                     </>
                 )}
                 <Box sx={{ flexGrow: 0 }}>
                     <Avatar
                         alt={store.isAuth ? profile?.first_name : "Programmer"}
                         src={profile?.photo_fase}
-                        style={{ width: '60px', height: '60px', borderRadius: '50%', border: '1px solid' }}
+                        sx={{width:{xs:44,sm:60},height:{xs:44,sm:60},borderRadius:'50%',border:'1px solid',flexShrink:0}}
                     />
                 </Box>
             </Toolbar>

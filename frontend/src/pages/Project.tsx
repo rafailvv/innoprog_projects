@@ -1,3 +1,4 @@
+import PageSkeleton from "../components/PageSkeleton";
 import { Box, Button, Chip, Container, List, ListItemButton, ListItemIcon, ListItemText, Typography } from "@mui/material";
 import { useContext, useEffect, useState } from 'react';
 import DoneIcon from '@mui/icons-material/Done';
@@ -20,6 +21,7 @@ function Project() {
     // const checkPoints = 4;
     const [checkPoints, setCheckPoints] = useState<CheckPointItem[]>()
     const [project, setProject] = useState<ProjectItem>();
+    const [loadError, setLoadError] = useState(false);
     const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
     const [executionStatus, setExecutionStatus] = useState<ProjectStatus>(ProjectStatus.NOTSTARTED);
     const navigator = useNavigate();
@@ -28,7 +30,7 @@ function Project() {
     useEffect(() => {
         const projectId = window.location.pathname.split("/").pop();
         if (!projectId) return;
-        ApiService.getProjectById(parseInt(projectId)).then(response => setProject(response.data))
+        ApiService.getProjectById(parseInt(projectId)).then(response => setProject(response.data)).catch(err => {console.error(err); setLoadError(true);})
         ApiService.getCheckPointsByProjectId(parseInt(projectId)).then(response => {
             setCheckPoints(response.data);
             let projectStatus = 0;
@@ -51,14 +53,8 @@ function Project() {
     // console.log(checkPoints)
     console.log(submissions)
 
-    function routeChange(id: number, index: number) {
-        return () => {
-            navigator('' + id, {
-                state: {
-                    id: index
-                }
-            });
-        }
+    function routeChange(id: number) {
+        return () => navigator(String(id));
     }
 
     const toggleExecution = async () => {
@@ -77,6 +73,9 @@ function Project() {
             console.error(error);
         }
     }
+
+    if (loadError && (!project)) return <><Header/><div role="alert">Не удалось загрузить проект. <button onClick={() => window.location.reload()}>Повторить</button></div></>;
+    if (!project) return <><Header/><PageSkeleton kind="detail"/></>;
 
     return (
         <Box>
@@ -110,7 +109,7 @@ function Project() {
 
                 <PaperElement title='Чек-поинты'>
                     <List>
-                        {checkPoints?.map((value, i) => <ListItemButton key={value.id} onClick={routeChange(value.id, i)}>
+                        {checkPoints?.map((value) => <ListItemButton key={value.id} onClick={routeChange(value.id)}>
                             <ListItemIcon>
                                 <DoneIcon color={value.is_done ? 'success' : 'warning'}></DoneIcon>
                             </ListItemIcon>

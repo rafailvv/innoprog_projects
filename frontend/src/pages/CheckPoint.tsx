@@ -1,7 +1,8 @@
+import PageSkeleton from "../components/PageSkeleton";
 import { Box, Button, Container, Stack, Typography } from "@mui/material";
 import { useContext, useEffect, useState } from "react";
 import { CheckPointItem, ProjectItem, SubmissionItem } from "../models/types";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import ApiService from "../services/ApiService";
 import Header from "../components/Header";
 import PaperElement from "../components/PaperElement";
@@ -14,10 +15,11 @@ import { Circle } from "@mui/icons-material";
 function CheckPoint() {
     const { store } = useContext(Context);
     const [project, setProject] = useState<ProjectItem>();
+    const [loadError, setLoadError] = useState(false);
     const [checkPoint, setCheckPoint] = useState<CheckPointItem>();
     const [userSubmissions, setUserSubmissions] = useState<SubmissionItem[]>();
     const [otherSubmissions, setOtherSubmissions] = useState<SubmissionItem[]>();
-    const innerCheckpointId = useLocation().state.id;
+    const { projectId, checkPointId } = useParams();
 
     const [submissionDialogOpen, setSubmissionDialogOpen] = useState<boolean>(false);
 
@@ -33,44 +35,57 @@ function CheckPoint() {
                 setUserSubmissions(response.data.user_submissions)
                 setOtherSubmissions(response.data.other_submissions.filter(sub => sub.accepted && sub.is_visible || sub.user.teacher))
             })
-            .catch(err => console.error(err));
+            .catch(error => console.error(error));
     }
     useEffect(() => {
-        const domains = window.location.pathname.split("/");
-        const checkpointId = domains.pop();
-        const projectId = domains.pop();
-        // console.log(checkpointId, projectId);
-        if (!projectId) return;
-        if (!checkpointId) return;
-        ApiService.getProjectById(parseInt(projectId))
-            .then(response => setProject(response.data))
-            .catch(err => console.error(err));
-        ApiService.getCheckPointsByProjectId(parseInt(projectId))
-            .then(response => setCheckPoint(response.data[innerCheckpointId]))
-            .catch(err => console.error(err));
+        let active = true;
+        const projectKey = Number(projectId);
+        const pointKey = Number(checkPointId);
+        setProject(undefined);
+        setCheckPoint(undefined);
+        setUserSubmissions(undefined);
+        setOtherSubmissions(undefined);
+        setLoadError(false);
 
-        ApiService.getSubmissionsByCheckPointId(parseInt(checkpointId))
-            .then(response => {
-                console.log(response.data)
-                setUserSubmissions(response.data.user_submissions)
-                // if(response.data.user_submissions.length > 0) {
-                //     setSubmissionText(response.data.user_submissions[0].github)
-                // }
-                setOtherSubmissions(response.data.other_submissions.filter(sub => sub.accepted && sub.is_visible || sub.user.teacher))
+        if (!Number.isSafeInteger(projectKey) || projectKey < 1 ||
+            !Number.isSafeInteger(pointKey) || pointKey < 1) {
+            setLoadError(true);
+            return;
+        }
+
+        Promise.all([ApiService.getProjectById(projectKey), ApiService.getCheckPointsByProjectId(projectKey)])
+            .then(([projectResponse, pointsResponse]) => {
+                if (!active) return;
+                const point = pointsResponse.data.find(({ id }) => id === pointKey);
+                if (!point) {
+                    setLoadError(true);
+                    return;
+                }
+                setProject(projectResponse.data);
+                setCheckPoint(point);
             })
-            .catch(err => console.error(err));
+            .catch(() => { if (active) setLoadError(true); });
 
-        // ApiService.getSubmissionsByCheckPointId(parseInt(checkpointId)).then(response => {
-        //     // setUserSubmissions(response.data);
-        // });
-    }, []);
+        ApiService.getSubmissionsByCheckPointId(pointKey)
+            .then(({ data }) => {
+                if (!active) return;
+                setUserSubmissions(data.user_submissions);
+                setOtherSubmissions(data.other_submissions.filter(sub => (sub.accepted && sub.is_visible) || sub.user.teacher));
+            })
+            .catch(error => console.error(error));
+
+        return () => { active = false; };
+    }, [projectId, checkPointId]);
+
+    if (loadError && (!project || !checkPoint)) return <><Header/><div role="alert">Не удалось загрузить проект. <button onClick={() => window.location.reload()}>Повторить</button></div></>;
+    if (!project || !checkPoint) return <><Header/><PageSkeleton kind="detail"/></>;
 
     return (
         <Box>
             <Header />
 
             <Container>
-                <Button onClick={() => { navigator(-1); }}> Проект {project?.name}</Button>
+                <Button onClick={() => { navigator(`/projects/${projectId}`); }}> Проект {project?.name}</Button>
                 <Box display={'flex'}>
                     <Circle color={checkPoint?.is_done ? 'success' : 'warning'}
                         sx={{ mr: 1 }} fontSize="large"/>
