@@ -1,0 +1,76 @@
+.project-intro {container-type:inline-size}
+.project-heading {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:20px;
+  margin-top:18px;
+}
+.project-heading h1 {margin:0;text-wrap:balance}
+.project-actions {display:flex;align-items:center;gap:10px}
+.project-actions .manage {margin:0;position:relative}
+.project-actions .manage>[role=status] {position:absolute;inset:auto 0 100%;font-size:13px}
+.project-actions .manage .subtle,.project-actions .edit-slot {width:176px;min-height:46px;padding-inline:10px}
+.project-actions .primary,.project-actions .MuiButton-root,.project-actions .start-slot {
+  width:174px;
+  min-width:0;
+  min-height:46px;
+  margin:0;
+  padding-inline:10px;
+  line-height:1.3;
+}
+.project-actions .soft-line {border-radius:12px}
+.project-intro .progress-block {
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:24px;
+  max-width:none;
+  margin-top:20px;
+  border-top:1px solid var(--line);
+  padding-top:14px;
+}
+.project-intro .progress-block>div {display:grid;gap:8px}
+.project-intro .remove-project.MuiButton-root {width:150px}
+.project-intro [role=alert] {margin-top:16px}
+.project-section-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:4px 12px;
+  margin-bottom:14px;
+}
+.project-section-heading h2 {margin:0}
+.project-section-heading a {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:14px;
+  font-weight:750;
+  min-height:44px;
+  color:var(--muted);
+}
+.project-section-heading a:hover {color:var(--ink);text-decoration:underline}
+.project-section-heading svg {color:var(--brand)}
+.project-steps .row[aria-current=step] .number {background:var(--brand);color:white}
+.project-steps .row[aria-current=step] {background:var(--tint);border-radius:12px}
+.project-steps .project-points {margin-left:auto;white-space:nowrap;font-size:14px;color:var(--muted)}
+.project-steps .row>svg {margin-left:0}
+@container (max-width:740px) {
+  .project-heading {grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}
+  .project-actions .manage {width:auto}
+}
+@container (max-width:440px) {
+  .project-actions .manage .subtle,.project-actions .edit-slot {width:48px;min-height:48px}
+  .project-actions .manage .subtle svg {display:block}
+  .project-actions .manage .subtle span {display:none}
+  .project-actions .primary,.project-actions .MuiButton-root,.project-actions .start-slot {flex:1;min-height:48px;font-size:14px}
+  .project-actions .tag {font-size:12px;white-space:normal}
+  .project-intro .progress-block {grid-template-columns:minmax(0,1fr);gap:4px}
+  .project-intro .remove-project.MuiButton-root {justify-self:center}
+}
+@media (max-width:650px) {
+  .project-steps .row {gap:8px}
+  .project-steps .row[aria-current=step] {padding-inline:6px}
+  .project-section-heading a {font-size:13px}
+}

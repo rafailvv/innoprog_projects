@@ -20,9 +20,9 @@ export default function Manage({ project, steps, filter, refresh }: {
         <div className="actions">
             {!project && <button className="subtle" onClick={() => open('companies')}>
                 <Icon path="M3 21V4h11v17M14 9h7v12H2M7 8h3M7 12h3M7 16h3"/>Компании</button>}
-            <button className={project ? 'subtle' : 'accent'} onClick={() => open('project')}>
+            <button aria-label={project ? 'Редактировать проект' : undefined} title={project ? 'Редактировать проект' : undefined} className={project ? 'subtle' : 'accent'} onClick={() => open('project')}>
                 <Icon path={project ? 'M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4' : 'M12 4v16M4 12h16'}/>
-                {project ? 'Редактировать проект' : 'Добавить проект'}
+                {project ? <span>Редактировать</span> : 'Добавить проект'}
             </button>
         </div>
         {mode && <Suspense fallback={<span role="status">Открываем…</span>}>

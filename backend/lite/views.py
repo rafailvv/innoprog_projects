@@ -12,9 +12,9 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from .editing import is_editor, readable, require_editor
-from .models import Checkpoint, Company, Feedback, Project, Submission
+from .models import Checkpoint, Company, Feedback, Project, ProjectExample, Submission
 from .serializers import (CheckpointSerializer, CompanySerializer, FeedbackSerializer,
-                          ProfileSerializer, ProjectSerializer, SubmissionSerializer)
+                          ProfileSerializer, ProjectExampleSerializer, ProjectSerializer, SubmissionSerializer)
 
 
 @ensure_csrf_cookie
@@ -77,6 +77,9 @@ def catalog(request, category):
 def project(request, id):
     item = get_object_or_404(readable(request.user).select_related('company'), pk=id)
     data = ProjectSerializer(item).data
+    examples = ProjectExample.objects.filter(checkpoint__project=item).order_by(
+        'checkpoint__position', 'checkpoint_id', 'pk')
+    data['examples'] = ProjectExampleSerializer(examples, many=True).data
     data['in_progress'] = request.user.projects.filter(pk=id).exists()
     return Response(data)
 
@@ -206,6 +209,8 @@ def media(request, name):
         field = get_object_or_404(accessible(request.user), file=name).file
     elif name.startswith('project_files/'):
         field = get_object_or_404(readable(request.user), file=name).file
+    elif name.startswith('examples/'):
+        field = get_object_or_404(ProjectExample, image=name, checkpoint__project__in=readable(request.user)).image
     elif name.startswith('covers/'):
         field = get_object_or_404(readable(request.user), cover=name).cover
     elif name.startswith('companies/'):

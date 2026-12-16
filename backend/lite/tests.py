@@ -322,3 +322,51 @@ class ProjectsTests(TestCase):
             self.login()
             for field in ('cover', 'file'):
                 self.assertEqual(self.client.get(result[field], secure=True).status_code, 404)
+
+    def test_examples_follow_checkpoint_order_and_project_visibility(self):
+        import io
+        import tempfile
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+        from .models import CatalogEditor, ProjectExample
+
+        editor = self.login()
+        CatalogEditor.objects.create(platform_sub=editor.platform_sub)
+        project = Project.objects.create(company=Company.objects.create(name='School'),
+                                         name='Demo', price=0, status='draft')
+        path = f'project/{project.pk}/'
+        self.assertEqual(self.get(path).json()['examples'], [])
+        last = Checkpoint.objects.create(project=project, name='Last', points=50, position=1)
+        first = Checkpoint.objects.create(project=project, name='First', points=50, position=0)
+        out = io.BytesIO()
+        Image.new('RGB', (32, 32)).save(out, format='PNG')
+        with tempfile.TemporaryDirectory() as root, override_settings(MEDIA_ROOT=root):
+            for point in (last, first):
+                ProjectExample.objects.create(
+                    checkpoint=point, heading=point.name, explanation='Details', question='Why?',
+                    answer='Because', primary=point == first,
+                    image=SimpleUploadedFile('example.png', out.getvalue()))
+            examples = self.get(path).json()['examples']
+            self.assertEqual([x['checkpoint'] for x in examples], [first.pk, last.pk])
+            self.assertEqual([x['primary'] for x in examples], [True, False])
+            url = examples[0]['image']
+            self.assertTrue(url.startswith('/api/lite/media/examples/'))
+            self.assertEqual(self.client.get(url, secure=True)['Content-Type'], 'image/png')
+
+            self.subject = '99'
+            participant = self.login()
+            self.assertEqual(self.get(path).status_code, 404)
+            self.assertEqual(self.client.get(url, secure=True).status_code, 404)
+            project.status = 'published'
+            project.save()
+            self.assertEqual(self.get(path).json()['examples'], examples)
+            self.assertNotIn('examples', self.get('project/all/').json()[0])
+            self.assertEqual(self.client.get(url, secure=True).status_code, 200)
+            project.status = 'archived'
+            project.save()
+            self.assertEqual(self.client.get(url, secure=True).status_code, 404)
+            project.users.add(participant)
+            self.assertEqual(self.client.get(url, secure=True).status_code, 200)
+            first.delete()
+            self.assertEqual(self.client.get(url, secure=True).status_code, 404)

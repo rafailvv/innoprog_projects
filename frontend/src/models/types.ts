@@ -1,4 +1,16 @@
+export interface ProjectExample {
+    id: number
+    checkpoint: number
+    heading: string
+    explanation: string
+    question: string
+    answer: string
+    image: string
+    primary: boolean
+}
+
 export interface ProjectItem {
+    examples?: ProjectExample[]
     status: 'draft' | 'published' | 'archived'
     version: number
     cover?: string

@@ -1,3 +1,4 @@
+import { Example, Text } from "../components/Guide";
 import PageSkeleton from "../components/PageSkeleton";
 import { Button } from "@mui/material";
 import { useEffect, useState } from "react";
@@ -10,6 +11,7 @@ import SubmissionDialog from "../components/SubmissionDialog";
 
 
 function CheckPoint() {
+    const [position, setPosition] = useState("");
     const [project, setProject] = useState<ProjectItem>();
     const [loadError, setLoadError] = useState(false);
     const [checkPoint, setCheckPoint] = useState<CheckPointItem>();
@@ -44,11 +46,12 @@ function CheckPoint() {
             .then(([projectResponse, pointsResponse]) => {
                 if (!active) return;
                 const point = pointsResponse.data.find(({ id }) => id === pointKey);
-                if (!point) {
+                if (!point || Number(pointsResponse.headers['x-project-version']) !== projectResponse.data.version) {
                     setLoadError(true);
                     return;
                 }
                 setProject(projectResponse.data);
+                setPosition("Этап " + (pointsResponse.data.indexOf(point) + 1) + " из " + pointsResponse.data.length);
                 setCheckPoint(point);
             })
             .catch(() => { if (active) setLoadError(true); });
@@ -78,8 +81,11 @@ function CheckPoint() {
     return <><main className="detail">
         <Link className="back" to={'/projects/' + projectId + search}><Icon path="M20 12H4l7-7m-7 7 7 7"/>{project.name}</Link>
         <section className="panel">
-            <span className="tag">{checkPoint.is_done ? 'Этап пройден' : 'Этап проекта'}</span>
-            <h1>{checkPoint.name}</h1><p>{checkPoint.description}</p>
+            <div className="step-info"><span className="tag">{position}</span>
+                <span>Баллы за этап — {checkPoint.points}</span>{checkPoint.is_done && <strong>Пройден</strong>}
+            </div>
+            <h1>{checkPoint.name}</h1><Text value={checkPoint.description} />
+            {project.examples?.filter(e => e.checkpoint === checkPoint.id).map(e => <Example key={e.id} example={e} />)}
         </section>
         <section className="panel">
             <div className="tabs">{['Мои решения','Решения участников'].map((title,i) =>

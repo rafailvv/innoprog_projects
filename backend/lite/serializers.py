@@ -1,7 +1,7 @@
 from django.db.models import Avg
 from rest_framework import serializers
 
-from .models import Project, User, Checkpoint, Submission, Feedback, Company
+from .models import Project, User, Checkpoint, Submission, Feedback, Company, ProjectExample
 
 
 class ProfileSerializer(serializers.ModelSerializer):
@@ -39,6 +39,13 @@ class ProjectSerializer(serializers.ModelSerializer):
 
     def get_users_in_progress(self, obj):
         return obj.member_count if hasattr(obj, 'member_count') else obj.users.count()
+
+
+class ProjectExampleSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProjectExample
+        fields = ['id', 'checkpoint', 'image', 'heading', 'explanation', 'question', 'answer', 'primary']
+        read_only_fields = fields
 
 
 class CheckpointSerializer(serializers.ModelSerializer):

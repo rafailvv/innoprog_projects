@@ -131,6 +131,16 @@ class Checkpoint(models.Model):
         verbose_name_plural = 'Контрольные точки'
 
 
+class ProjectExample(models.Model):
+    checkpoint = models.ForeignKey(Checkpoint, on_delete=models.CASCADE, related_name='examples')
+    image = models.ImageField(upload_to='examples/')
+    heading = models.TextField()
+    explanation = models.TextField()
+    question = models.TextField()
+    answer = models.TextField()
+    primary = models.BooleanField(default=False)
+
+
 class Submission(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     checkpoint = models.ForeignKey(Checkpoint, on_delete=models.CASCADE)

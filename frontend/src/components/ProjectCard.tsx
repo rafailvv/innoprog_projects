@@ -29,7 +29,7 @@ export default function ProjectCard({ project }: { project: ProjectItem }) {
     return <Link className="panel card" to={'/projects/' + project.id + useLocation().search}>
         <Cover project={project} />
         <Company project={project} />
-        <h2>{project.name}</h2><p>{project.description}</p>
+        <h2>{project.name}</h2><p>{project.description.split('\n')[0].replace(/`/g, '')}</p>
         <footer>Участников — {project.users_in_progress}<Icon path="M4 12h16 M13 5l7 7-7 7"/></footer>
     </Link>
 }

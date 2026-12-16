@@ -1,0 +1,21 @@
+.guide {overflow-wrap:anywhere;line-height:1.65;color:var(--muted)}
+.guide :is(h3,strong,summary,code) {color:var(--ink)}
+.guide h3 {font-size:1.1rem;line-height:1.4;margin:0}
+.guide h3:not(:first-child) {margin-top:20px}
+.detail .guide p {margin:0;white-space:normal;line-height:inherit}
+.guide ul {padding-inline-start:1.3em;margin:0;list-style:disc}
+.guide li+li {margin-top:6px}
+.guide code {font-size:.92em;background:var(--base);padding:1px 4px;border-radius:4px}
+.detail .guide * + :is(p,ul,details) {margin-top:12px}
+.guide summary {font-weight:750;cursor:pointer;padding:10px 0}
+.guide summary:hover {text-decoration:underline}
+.guide details {border-top:1px solid var(--line)}
+.example {display:flex;align-items:center;gap:24px;padding-top:24px;margin-top:24px;border-top:1px solid var(--line)}
+.example a {flex:none;width:min(40%,330px);cursor:zoom-in}
+.example img {display:block;width:100%;aspect-ratio:1;object-fit:contain;background:white;border-radius:16px;border:1px solid var(--line)}
+.step-info {display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;font-weight:650}
+@media (max-width:740px) {
+    .guide {font-size:15px}
+    .example {flex-direction:column;gap:16px}
+    .example a {width:min(100%,360px)}
+}

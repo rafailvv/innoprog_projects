@@ -47,6 +47,10 @@ if [[ ${3:-} == --catalog-0002 ]]; then
   compose run --rm --no-deps web python manage.py showmigrations lite | grep -Fx ' [ ] 0002_catalog_editing'
   compose run --rm --no-deps web python manage.py migrate lite 0002_catalog_editing --noinput
 fi
+if [[ ${3:-} == --examples-0003 ]]; then
+  compose run --rm --no-deps web python manage.py showmigrations lite | grep -Fx ' [ ] 0003_projectexample'
+  compose run --rm --no-deps web python manage.py migrate lite 0003_projectexample --noinput
+fi
 compose run --rm --no-deps web python manage.py migrate --check
 switched=0
 recover(){
