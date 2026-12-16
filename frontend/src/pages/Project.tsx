@@ -39,6 +39,8 @@ export default function Project() {
 
     if (!project && !error) return <PageSkeleton kind="detail" />
     const done = !!steps?.length && steps.every(point => point.is_done)
+    const completed = steps?.filter(point => point.is_done).length ?? 0
+    const next = steps?.find(point => !point.is_done)
     const file = mediaPath(project?.file)
     return <><main className="detail">
         <Link className="back" to={section.to}><Icon path="M20 12H4l7-7m-7 7 7 7"/>{section.label}</Link>
@@ -47,8 +49,13 @@ export default function Project() {
                 <section className="panel">
                     <Company project={project} />
                     <h1>{project.name}</h1>
+                    {project.in_progress && next && steps && <div className="progress-block">
+                        <span>Пройдено этапов — {completed} из {steps.length}</span>
+                        <progress aria-label="Этапы проекта" max={steps.length} value={completed} />
+                        <Link className="primary" to={String(next.id) + search}>Продолжить проект</Link>
+                    </div>}
                     {done ? <span className="tag">Все этапы пройдены</span> :
-                        <Button variant={project.in_progress ? 'outlined' : 'contained'} onClick={toggle} disabled={!steps || sending} aria-busy={sending}>
+                        <Button className={project.in_progress && next ? "remove-project" : undefined} variant={project.in_progress ? 'outlined' : 'contained'} onClick={toggle} disabled={!steps || sending} aria-busy={sending}>
                             {sending ? 'Отправляем…' : project.in_progress ? 'Убрать из работы' : 'Начать проект'}
                         </Button>}
                 </section>

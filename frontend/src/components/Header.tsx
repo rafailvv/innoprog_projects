@@ -1,7 +1,7 @@
-import { useContext, useState } from 'react'
+import { useContext, useLayoutEffect, useState } from 'react'
 import { Context } from '../main'
 import { observer } from 'mobx-react-lite'
-import { Snackbar } from '@mui/material'
+import { Dialog, DialogContent, DialogTitle, Snackbar, useMediaQuery } from '@mui/material'
 import { Link, useLocation } from 'react-router-dom'
 import logo from '../assets/logo_innoprog_projects.svg'
 import { mediaPath } from '../http'
@@ -27,28 +27,49 @@ function Header() {
     const { profile, portrait } = store
     const [broken, setBroken] = useState('')
     const location = useLocation()
+    const mobile = useMediaQuery('(max-width: 650px)')
+    const [expanded, setExpanded] = useState(false)
+    useLayoutEffect(() => {
+        setExpanded(false)
+        window.scrollTo(0, 0)
+    }, [location.key])
     const active = sectionOf(location.search)
     const name = portrait?.name || (profile?.first_name !== 'Участник' && profile?.first_name) || 'Мой профиль'
     const photo = portrait?.photo || mediaPath(profile?.photo_fase)
     const initials = name.split(' ').slice(0, 2).map(part => part[0]).join('').toUpperCase()
+    const identity = profile && portrait !== undefined ? <>
+        <span className="portrait" aria-hidden="true">{photo && photo !== broken
+            ? <img src={photo} alt="" referrerPolicy="no-referrer" onError={() => setBroken(photo)} />
+            : name === 'Мой профиль' ? <Icon path="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/> : initials}</span>
+        <span className="username" title={name}>{name}</span>
+    </> : <><span className="portrait soft-line"/><span className="username soft-line"/></>
+    const exit = <button type="button" className="exit" title="Выйти" aria-label="Выйти" disabled={!profile || store.signingOut}
+        aria-busy={store.signingOut} onClick={() => store.logout()}>
+        {!store.signingOut && <Icon path="M10 4H4v16h6 M9 12h12 M16 7l5 5-5 5"/>}
+        {mobile && (store.signingOut ? 'Выходим…' : 'Выйти из Проектов')}
+    </button>
     return <header className="top"><div className="top-inner">
         <Link to="/projects" className="brand"><img src={logo} alt="INNOPROG Projects" /></Link>
         <nav aria-label="Разделы проектов">{sections.map(({label, icon, to}, index) =>
             <Link key={to} to={to} aria-current={index === active ? 'page' : undefined}>
                 <Icon path={icon}/>{label}
             </Link>)}</nav>
-        <div className="account">
-            {profile && portrait !== undefined ? <>
-                <span className="portrait" aria-hidden="true">{photo && photo !== broken
-                    ? <img src={photo} alt="" referrerPolicy="no-referrer" onError={() => setBroken(photo)} />
-                    : name === 'Мой профиль' ? <Icon path="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/> : initials}</span>
-                <span className="username" title={name}>{name}</span>
-            </> : <><span className="portrait soft-line"/><span className="username soft-line"/></>}
-            <button type="button" className="exit" title="Выйти" aria-label="Выйти" disabled={!profile || store.signingOut}
-                aria-busy={store.signingOut} onClick={() => store.logout()}>
-                {!store.signingOut && <Icon path="M10 4H4v16h6 M9 12h12 M16 7l5 5-5 5"/>}
+        {mobile ? <>
+            <button type="button" className="account" aria-haspopup="dialog" aria-expanded={expanded}
+                aria-label={'Профиль — ' + name} disabled={!profile} onClick={() => setExpanded(true)}>
+                {identity}<Icon path="m6 9 6 6 6-6" />
             </button>
-        </div>
+            <Dialog open={expanded} onClose={() => setExpanded(false)} aria-labelledby="account-title">
+                <DialogTitle id="account-title">INNOPROG ID
+                    <button className="dialog-close" aria-label="Закрыть" onClick={() => setExpanded(false)}>×</button>
+                </DialogTitle>
+                <DialogContent>
+                    <div className="profile-summary">{identity}</div>
+                    {!portrait && <button className="row" onClick={() => void store.refreshPortrait()}>Обновить профиль</button>}
+                    {exit}
+                </DialogContent>
+            </Dialog>
+        </> : <div className="account">{identity}{exit}</div>}
         <Snackbar open={store.logoutFailed} message="Не удалось выйти. Попробуйте ещё раз." />
     </div></header>
 }
