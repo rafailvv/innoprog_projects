@@ -100,3 +100,6 @@ nav a[aria-current] svg,.back svg,.card footer svg {color:var(--brand)}
 .file input {position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .MuiDialogContent-root>* {min-width:0}
 .tag {white-space:nowrap}
+.MuiDialog-root .MuiDialogTitle-root {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;overflow-wrap:anywhere}
+.dialog-close {flex:none;border-radius:10px;font-size:24px;line-height:32px;width:32px;color:var(--muted);background:var(--base)}
+.dialog-close:hover {background:var(--tint)}
