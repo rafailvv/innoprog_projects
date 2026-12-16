@@ -1,3 +1,4 @@
+import { mediaPath } from '../http';
 import { Avatar, Chip, Paper, Switch, Typography } from '@mui/material'
 import { SubmissionItem } from '../models/types'
 import { useState } from 'react'
@@ -38,18 +39,14 @@ function PaperSubmission({ value, onChange, externalSubmission }: { value: Submi
                         setFeedbackOpen(true)
                         return;
                     }
-                    return navigator('' + value.id, {
-                        state: {
-                            submission: value
-                        }
-                    })
+                    return navigator(String(value.id));
                 }}
                 sx={{ cursor: 'pointer', p: 1, mb: 1, display: 'flex', alignItems: 'center', gap: 1, backgroundColor: 'primary.light' }}
                 elevation={0}
             >
                 {externalSubmission ?
                     <>
-                        <Avatar src={value.user.photo_fase} />
+                        <Avatar src={mediaPath(value.user.photo_fase)} />
                         <Typography>{value.user.first_name} {value.user.last_name}</Typography>
                     </>
                     :

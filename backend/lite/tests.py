@@ -1,64 +1,209 @@
-import base64
 import hashlib
-import hmac
-import json
-from urllib.parse import urlencode
+import secrets
+import time
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlparse
 
-from django.test import SimpleTestCase
+import jwt
+import requests
+from cryptography.hazmat.primitives.asymmetric import rsa
+from django.conf import settings
+from django.test import Client, TestCase
+from django.utils import timezone
 
-from .auth_tokens import AuthTokenError, parse_platform_auth_token, verify_telegram_init_data
-
-
-def _urlsafe_b64encode(data: bytes) -> str:
-    return base64.urlsafe_b64encode(data).decode("utf-8").rstrip("=")
-
-
-def _build_platform_auth_token(client_id: int, secret: str = "bot-token") -> str:
-    payload_json = json.dumps(
-        {"v": 1, "client_id": int(client_id)},
-        ensure_ascii=False,
-        separators=(",", ":"),
-        sort_keys=True,
-    )
-    payload_encoded = _urlsafe_b64encode(payload_json.encode("utf-8"))
-    signature = hmac.new(secret.encode("utf-8"), payload_encoded.encode("utf-8"), hashlib.sha256).digest()
-    return f"v1.{payload_encoded}.{_urlsafe_b64encode(signature)}"
+from .identity import CALLBACK, CLIENT, ISSUER, encode
+from .models import User, Company, Project, Checkpoint, Submission, Feedback
 
 
-def _build_telegram_init_data(telegram_id: int, bot_token: str = "bot-token", auth_date: int = 1_800_000_000) -> str:
-    values = {
-        "auth_date": str(auth_date),
-        "query_id": "AAHdF6IQAAAAAN0XohDhrOrc",
-        "user": json.dumps({"id": telegram_id, "first_name": "Test"}, separators=(",", ":"), ensure_ascii=False),
-    }
-    data_check_string = "\n".join(f"{key}={value}" for key, value in sorted(values.items()))
-    secret_key = hmac.new(b"WebAppData", bot_token.encode("utf-8"), hashlib.sha256).digest()
-    values["hash"] = hmac.new(secret_key, data_check_string.encode("utf-8"), hashlib.sha256).hexdigest()
-    return urlencode(values)
+class ProjectsTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        cls.jwk = dict(jwt.algorithms.RSAAlgorithm.to_jwk(cls.key.public_key(), as_dict=True),
+                       alg='RS256', kid='fixture', use='sig')
 
+    def setUp(self):
+        self.client = Client(enforce_csrf_checks=True)
+        self.live = True
+        self.subject = '-42'
+        self.access = secrets.token_urlsafe(32)
+        self.claims = {}
+        self.provider = patch('lite.identity.provider', side_effect=self.respond).start()
+        self.addCleanup(patch.stopall)
 
-class LoginTokenValidationTests(SimpleTestCase):
-    def test_platform_auth_token_accepts_positive_and_negative_ids(self):
-        assert parse_platform_auth_token(_build_platform_auth_token(429272623), "bot-token") == 429272623
-        assert parse_platform_auth_token(_build_platform_auth_token(-1001234567890), "bot-token") == -1001234567890
+    def respond(self, path, data=None):
+        now = int(time.time())
+        if path == '/jwks':
+            return {'keys': [self.jwk]}
+        if path == '/token/introspection':
+            self.assertEqual(data, {'token': self.access})
+            return dict(active=self.live, sub=self.subject, iss=ISSUER, client_id=CLIENT,
+                        token_type='Bearer', scope='openid', exp=now + 3600)
+        self.assertEqual(path, '/token')
+        self.assertEqual(data['redirect_uri'], CALLBACK)
+        self.assertEqual(data['grant_type'], 'authorization_code')
+        self.assertEqual(encode(hashlib.sha256(data['code_verifier'].encode()).digest()),
+                         self.query['code_challenge'][0])
+        claims = dict(iss=ISSUER, aud=CLIENT, sid='sid', exp=now + 300, iat=now, sub=self.subject,
+                      amr=['password'], nonce=self.query['nonce'][0], email='same@example.org')
+        claims.update(self.claims)
+        token = jwt.encode(claims, self.key, algorithm='RS256', headers={'kid': 'fixture'})
+        return dict(id_token=token, access_token=self.access, token_type='Bearer', scope='openid')
 
-    def test_platform_auth_token_rejects_tampered_signature(self):
-        token = _build_platform_auth_token(123)
-        version, payload, signature = token.split(".", 2)
-        with self.assertRaises(AuthTokenError):
-            parse_platform_auth_token(f"{version}.{payload}.{signature[::-1]}", "bot-token")
+    def get(self, path):
+        return self.client.get('/api/lite/' + path, secure=True)
 
-    def test_telegram_init_data_accepts_signed_user_id(self):
-        init_data = _build_telegram_init_data(429272623)
-        assert verify_telegram_init_data(init_data, "bot-token", now=1_800_000_100) == 429272623
+    def post(self, path, data=None, csrf=True):
+        headers = {'HTTP_ORIGIN': 'https://testserver'}
+        if csrf:
+            headers['HTTP_X_CSRFTOKEN'] = self.client.cookies['csrftoken'].value
+        return self.client.post('/api/lite/' + path, data or {}, content_type='application/json',
+                                secure=True, **headers)
 
-    def test_telegram_init_data_rejects_expired_auth_date(self):
-        init_data = _build_telegram_init_data(429272623, auth_date=1_700_000_000)
-        with self.assertRaises(AuthTokenError):
-            verify_telegram_init_data(init_data, "bot-token", now=1_800_000_100)
+    def begin(self):
+        start = self.get('auth/id/start')
+        self.assertTrue(start.url.startswith(ISSUER + '/auth?'))
+        self.query = parse_qs(urlparse(start.url).query)
+        self.assertEqual(self.query['code_challenge_method'], ['S256'])
+        self.assertEqual(self.query['client_id'], [CLIENT])
+        self.assertEqual(self.query['redirect_uri'], [CALLBACK])
+        return 'auth/id/callback?code=once&state=' + self.query['state'][0]
 
-    def test_telegram_init_data_rejects_modified_user_id(self):
-        init_data = _build_telegram_init_data(429272623)
-        tampered = init_data.replace("429272623", "429272624")
-        with self.assertRaises(AuthTokenError):
-            verify_telegram_init_data(tampered, "bot-token", now=1_800_000_100)
+    def login(self):
+        path = self.begin()
+        old = self.client.cookies[settings.SESSION_COOKIE_NAME].value
+        self.assertEqual(self.get(path).url, '/projects')
+        cookie = self.client.cookies[settings.SESSION_COOKIE_NAME]
+        self.assertTrue(cookie['secure'] and cookie['httponly'])
+        self.assertNotEqual(old, cookie.value)
+        self.assertEqual(self.get(path).url, '/login?id=failed')
+        profile = self.get('profile/')
+        self.assertEqual(profile.status_code, 200)
+        self.assertNotIn('platform_sub', profile.json())
+        self.assertNotIn('password', profile.json())
+        self.assertIn('csrftoken', profile.cookies)
+        return User.objects.get(platform_sub=self.subject)
+
+    def test_guest_and_legacy_routes(self):
+        for path in ('registration/', 'login/', 'login/tg/', 'refresh/', 'edit/', 'edit/password/'):
+            self.assertEqual(self.post(path, csrf=False).status_code, 404)
+        for path in ('profile/', 'project/all/', 'company/', 'checkpoint/1/', 'submission/1/',
+                     'feedback/1/', 'media/file_submissions/file.txt'):
+            self.assertEqual(self.get(path).status_code, 401)
+        self.assertEqual(self.client.get('/api/admin/login/', secure=True).status_code, 404)
+        self.assertEqual(self.client.get('/api/health/', secure=True).status_code, 200)
+
+    def test_only_sub_binds_user_and_roles_never_come_from_token(self):
+        User.objects.create(platform_sub='42', username='existing', email='same@example.org', teacher=True)
+        self.claims.update(teacher=True, is_staff=True)
+        user = self.login()
+        self.assertFalse(user.teacher or user.is_staff or user.has_usable_password())
+        self.assertEqual(user.pk, self.login().pk)
+        self.assertEqual(User.objects.count(), 2)
+        self.assertEqual(self.post('project/add/').status_code, 405)
+        self.assertEqual(self.post('checkpoint/1/').status_code, 405)
+        self.assertEqual(self.post('logout/', csrf=False).status_code, 403)
+        self.assertEqual(self.post('logout/').status_code, 204)
+        self.assertEqual(self.get('profile/').status_code, 401)
+
+    def test_invalid_claims(self):
+        for invalid in [dict(amr=['id']), dict(amr=[]), dict(amr=['password', 'id']),
+                        dict(iss='wrong'), dict(aud=['projects', 'chat']), dict(azp='chat'),
+                        dict(exp=1), dict(nonce='wrong'), dict(sid=''), dict(sub='0'),
+                        dict(at_hash='wrong')]:
+            with self.subTest(invalid=invalid):
+                self.claims = invalid
+                self.assertEqual(self.get(self.begin()).url, '/login?id=failed')
+        self.assertFalse(User.objects.exists())
+
+    def test_state_and_bad_signature(self):
+        path = self.begin()
+        self.assertEqual(self.get(path + 'extra').url, '/login?id=failed')
+        self.assertEqual(self.get(path).url, '/login?id=failed')
+        self.provider.assert_not_called()
+        self.key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        self.assertEqual(self.get(self.begin()).url, '/login?id=failed')
+        self.assertFalse(User.objects.exists())
+
+    def test_revocation_and_outage(self):
+        self.login()
+        with patch('lite.identity.provider', side_effect=requests.Timeout):
+            self.assertEqual(self.get('project/all/').status_code, 503)
+        self.assertEqual(self.get('project/all/').json(), [])
+        self.live = False
+        self.assertEqual(self.get('profile/').status_code, 401)
+        self.live = True
+        self.assertEqual(self.get('profile/').status_code, 401)
+
+    def test_writes_private_work_and_feedback_permissions(self):
+        owner = self.login()
+        company = Company.objects.create(name='Example')
+        project = Project.objects.create(company=company, name='Demo', price=0)
+        step = Checkpoint.objects.create(project=project, name='Intro', points=3)
+        path = f'submission/{step.pk}/'
+        payload = {'github': 'https://example.org', 'name': 'Demo', 'teacher': True}
+        self.assertEqual(self.post(path, payload, csrf=False).status_code, 403)
+        self.assertFalse(Submission.objects.exists())
+        self.assertEqual(self.post(path, payload).status_code, 201)
+        work = Submission.objects.get()
+        self.assertEqual(work.user, owner)
+        self.assertEqual(self.post(path, payload).status_code, 409)
+        self.assertEqual(len(self.get(path).json()['user_submissions']), 1)
+        self.assertEqual(self.get('project/done/').json(), [])
+        self.assertFalse(self.get(f'checkpoint/{project.pk}/').json()[0]['is_done'])
+        self.assertEqual(self.post(f'feedback/{work.pk}/', {'grade': 5}).status_code, 403)
+        self.subject = '77'
+        peer = self.login()
+        self.assertEqual(self.get(path).json()['other_submissions'], [])
+        self.assertEqual(self.get(f'feedback/{work.pk}/').status_code, 404)
+        self.assertEqual(self.post(f'submission/close/{work.pk}/').status_code, 404)
+        peer.teacher = True
+        peer.save()
+        self.assertEqual(self.post(f'feedback/{work.pk}/', {'grade': 5, 'comment': 'OK', 'like': 9}).status_code, 201)
+        review = Feedback.objects.get()
+        self.assertEqual(review.like, 0)
+        self.assertEqual(self.post(f'feedback/like/{review.pk}/', {'value': 1}).status_code, 404)
+        self.subject = owner.platform_sub
+        self.login()
+        self.assertEqual(len(self.get('project/done/').json()), 1)
+        self.assertTrue(self.get(f'checkpoint/{project.pk}/').json()[0]['is_done'])
+        for _ in range(2):
+            self.assertEqual(self.post(f'feedback/like/{review.pk}/', {'value': 1}).json()['like'], 1)
+        self.assertEqual(self.post(f'submission/close/{work.pk}/').status_code, 201)
+        self.subject = peer.platform_sub
+        self.login()
+        self.assertEqual(self.get(f'feedback/{work.pk}/').status_code, 404)
+
+    def test_guest_cookie_uploaded_files_and_withdrawal(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+
+        self.assertIn('csrftoken', self.get('profile/').cookies)
+        owner = self.login()
+        point = Checkpoint.objects.create(name='Files', points=1, project=Project.objects.create(
+            name='Demo', price=1, company=Company.objects.create(name='Company')))
+        stores = {'default': {'BACKEND': 'django.core.files.storage.InMemoryStorage'}}
+        with override_settings(STORAGES=stores):
+            result = self.client.post(f'/api/lite/submission/{point.pk}/', {
+                'file': SimpleUploadedFile('work.html', b'<h1>demo</h1>'), 'name': 'Work',
+            }, secure=True, HTTP_ORIGIN='https://testserver',
+                HTTP_X_CSRFTOKEN=self.client.cookies['csrftoken'].value)
+            self.assertEqual(result.status_code, 201)
+            path = result.json()['file']
+            self.assertTrue(path.startswith('/api/lite/media/file_submissions/'))
+            response = self.client.get(path, secure=True)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response['Content-Type'], 'application/octet-stream')
+            self.assertEqual(response['Content-Disposition'], 'attachment')
+            response.close()
+            self.subject = '77'
+            peer = self.login()
+            self.assertEqual(self.client.get(path, secure=True).status_code, 404)
+            owner.teacher = True
+            owner.save()
+            self.assertEqual(self.client.get(path, secure=True).status_code, 200)
+            work = Submission.objects.get()
+            work.is_visible = False
+            work.save()
+            self.assertEqual(self.client.get(path, secure=True).status_code, 404)
+            self.assertFalse(peer.teacher)

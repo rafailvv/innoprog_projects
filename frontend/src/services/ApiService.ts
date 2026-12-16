@@ -1,7 +1,6 @@
-import axios, { AxiosResponse } from "axios";
-import $api, { API_URL } from "../http";
+import { AxiosResponse } from "axios";
+import $api from "../http";
 import {
-    AuthResponse,
     CheckPointItem,
     CompanyItem,
     FeedbackItem,
@@ -12,29 +11,12 @@ import {
 } from "../models/types";
 
 export default class ApiService {
-    //auth
-    static async login(username: string, password: string): Promise<AxiosResponse<AuthResponse | any>> {
-        return $api.post<AuthResponse | any>('/login/', { username, password })
-    }
-
-    // static async loginTg(telegram_id: string): Promise<AxiosResponse<AuthResponse>> {
-    //     return $api.post<AuthResponse>('/login/tg/', { token })
-    // }
-
-    static async register(username: string, password: string, email: string,
-        first_name: string, last_name: string, phone: string, github: string,
-        telegram_username: string, telegram_id: number): Promise<AxiosResponse<any>> {
-        return $api.post<any>('/registration/', { username, password, email, first_name, last_name, phone, github, telegram_username, telegram_id })
-    }
-
     static async logout(): Promise<void> {
-        return $api.post('/logout/', {"refresh": localStorage.getItem('refresh')})
+        await $api.post('/logout/', undefined, {timeout: 10000});
     }
 
-    //users
-    static async getProjects(): Promise<AxiosResponse<any>> {
-        // The catalog is public and independent of JWT renewal.
-        return axios.get<ProjectItem[]>(API_URL + '/project/all/')
+    static async getProjects(): Promise<AxiosResponse<ProjectItem[]>> {
+        return $api.get('/project/all/');
     }
     static async getHotProjects(): Promise<AxiosResponse<ProjectItem[]>> {
         return $api.get('/project/hot/')
@@ -46,7 +28,7 @@ export default class ApiService {
         return $api.get('/project/in-progress/')
     }
     static async getProfile(): Promise<AxiosResponse<UserItem>> {
-        return $api.get(`/profile/`)
+        return $api.get('/profile/', {timeout: 10000});
     }
     static async getProjectById(id: number): Promise<AxiosResponse<ProjectItem>> {
         return $api.get(`/project/${id}/`)
@@ -100,9 +82,5 @@ export default class ApiService {
     }
     static async postSubmissionClose(id: number): Promise<AxiosResponse<SubmissionItem>> {
         return $api.post(`/submission/close/${id}/`)
-    }
-
-    static async getRefresh() {
-        return axios.post(`${API_URL}/refresh/`, {"refresh": localStorage.getItem('refresh')})
     }
 }

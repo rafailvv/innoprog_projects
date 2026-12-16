@@ -43,6 +43,11 @@ const AllProjects: FC = () => {
             {failedTabs.includes(activeTab) ? (
                 <div role="alert">Не удалось загрузить проекты. <button onClick={() => window.location.reload()}>Повторить</button></div>
             ) : !visibleProjects && <PageSkeleton label="Загрузка проектов" />}
+            {visibleProjects?.length === 0 && (
+                <main className="empty-projects" role="status">
+                    <h1>{['В каталоге пока нет проектов', 'Нет проектов в работе', 'Пока нет завершённых проектов'][activeTab]}</h1>
+                </main>
+            )}
             {!!visibleProjects?.length && (
                 <div style={{ marginBottom: '30px' }}>
                     <ProjectGrid projects={visibleProjects} name='' />

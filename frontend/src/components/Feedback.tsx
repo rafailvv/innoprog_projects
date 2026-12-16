@@ -1,3 +1,4 @@
+import { mediaPath } from '../http';
 import { Avatar, Box, Paper, Typography } from '@mui/material'
 import LikeBtn from './LikeBtn'
 import { FeedbackItem } from '../models/types'
@@ -10,7 +11,7 @@ function Feedback({ feedback }: { feedback: FeedbackItem }) {
     return (
         <Paper elevation={10} sx={{ p: 2, mb: 2, borderRadius: 4 }}>
             <Box display={'flex'} alignItems={'center'} gap={1}>
-                <Avatar src={user.photo_fase} sx={{ width: 50, height: 50 }} />
+                <Avatar src={mediaPath(user.photo_fase)} sx={{ width: 50, height: 50 }} />
                 <Box display={'flex'} flexDirection={'column'}>
                     <Typography variant="h5" fontWeight="bold">
                         {user.first_name}

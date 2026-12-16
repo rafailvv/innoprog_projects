@@ -1,20 +1,27 @@
-import axios from "axios";
+import axios from 'axios';
 
-export const API_URL = 'https://projects.innoprog.ru/api/lite';
+const api = axios.create({
+    baseURL: '/api/lite',
+    xsrfCookieName: 'csrftoken',
+    xsrfHeaderName: 'X-CSRFToken',
+    headers: { Accept: 'application/json' },
+});
 
-const $api = axios.create({
-    withCredentials: true,
-    baseURL: API_URL,
-    headers: {
-        "accept": "application/json",
+export const idStart = '/api/lite/auth/id/start';
+export const signedOut = '/signed-out';
+
+export const idFailed = location.pathname === '/login' && new URLSearchParams(location.search).get('id') === 'failed';
+
+export function mediaPath(value?: string | null) {
+    if (!value) return undefined;
+    try {
+        const url = new URL(value, location.origin);
+        if (url.origin === location.origin && url.pathname.startsWith('/api/lite/media/')) {
+            return url.pathname + url.search;
+        }
+    } catch {
+        return undefined;
     }
-})
+}
 
-$api.interceptors.request.use((config) => {
-    const token = localStorage.getItem('token')
-    if(!token) return config
-    config.headers.Authorization = `Bearer ${token}`
-    return config
-})
-
-export default $api;
+export default api;

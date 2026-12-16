@@ -76,6 +76,7 @@ class Project(models.Model):
         verbose_name_plural = 'Проекты'
 
 class User(AbstractUser):
+    platform_sub = models.CharField(max_length=20, unique=True, editable=False)
     phone = models.CharField(max_length=100, blank=True, null=True)
     github = models.CharField(max_length=100, blank=True, null=True)
     telegram_username = models.CharField(max_length=100, blank=True, null=True)
@@ -133,6 +134,8 @@ class Submission(models.Model):
         return f"{self.user.username} - {self.checkpoint.name}"
 
     class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'checkpoint'], condition=models.Q(is_visible=True),
+                                               name='one_visible_submission')]
         verbose_name = 'Отправка'
         verbose_name_plural = 'Отправки'
 
@@ -150,5 +153,6 @@ class Feedback(models.Model):
         return f"{self.user.username} - {self.submission.checkpoint.name}"
 
     class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'submission'], name='one_feedback_per_author')]
         verbose_name = 'Обратная связь'
         verbose_name_plural = 'Обратные связи'

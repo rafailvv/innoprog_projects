@@ -1,3 +1,4 @@
+import { mediaPath } from '../http';
 import PageSkeleton from "../components/PageSkeleton";
 import { Box, Button, Chip, Container, List, ListItemButton, ListItemIcon, ListItemText, Typography } from "@mui/material";
 import { useContext, useEffect, useState } from 'react';
@@ -92,7 +93,7 @@ function Project() {
                         sx={{ mr: 1 }} />
                     <Typography mr={2} variant='h4' fontWeight="bold">{project?.name.toUpperCase()}</Typography>
                     <Chip color='primary' label={project?.difficulty} size='medium' />
-                    <Box component={'img'} onLoad={event => event.currentTarget.classList.add('loaded-image')} src={project?.company.logo} alt="Logo" style={{ marginLeft: 'auto', height: '50px', width: 'min(20vw, 140px)', objectFit: 'contain' }} />
+                    <Box component={'img'} onLoad={event => event.currentTarget.classList.add('loaded-image')} src={mediaPath(project?.company.logo)} alt="Logo" style={{ marginLeft: 'auto', height: '50px', width: 'min(20vw, 140px)', objectFit: 'contain' }} />
                 </Box>
                 <Box display={'flex'} m={2} >
                     <Button

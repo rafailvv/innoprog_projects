@@ -1,3 +1,4 @@
+import { mediaPath } from '../http';
 import { Button, Dialog, DialogContent, DialogTitle, Slider, TextField, Typography } from "@mui/material"
 import { useState } from "react";
 import { FeedbackRequest, SubmissionItem } from "../models/types";
@@ -46,8 +47,10 @@ function FeedbackDialog(props: SimpleDialogProps) {
     }
 
     const onDownload = () => {
+        const file = mediaPath(submission?.file);
+        if (!file) return;
         const link = document.createElement("a");
-        link.href = submission.file;
+        link.href = file;
         link.click();
     };
 
@@ -59,7 +62,7 @@ function FeedbackDialog(props: SimpleDialogProps) {
                 <TextField fullWidth disabled label={submission.github}/>
 
                 <Typography variant="h6" fontWeight={'bold'}>Файл с решением</Typography>
-                <Button variant="contained" onClick={onDownload} disabled={submission?.file === null}>
+                <Button variant="contained" onClick={onDownload} disabled={!mediaPath(submission?.file)}>
                     Скачать файл
                 </Button>
 

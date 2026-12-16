@@ -63,11 +63,6 @@ export interface FeedbackRequest {
     comment: string
 }
 
-export interface AuthResponse {
-    access: string
-    refresh: string
-}
-
 export interface UserItem {
     id: number
     username: string

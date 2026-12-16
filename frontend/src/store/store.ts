@@ -1,117 +1,68 @@
-import {ProjectItem, UserItem} from "../models/types";
-import {makeAutoObservable} from "mobx";
-import ApiService from "../services/ApiService";
+import { isAxiosError } from 'axios';
+import { makeAutoObservable, runInAction } from 'mobx';
+import { idStart, signedOut } from '../http';
+import { UserItem } from '../models/types';
+import ApiService from '../services/ApiService';
 
 export default class Store {
-    user = {} as UserItem
-    isAuth = false;
-    restoring = Boolean(localStorage.getItem('token'));
-    profile: UserItem | null | undefined;
-    private session = 0;
-    badRequest = {} as any;
-    projects = [] as ProjectItem[];
+    profile?: UserItem;
+    restoring = true;
+    signingOut = false;
+    logoutFailed = false;
+    private checking = false;
 
     constructor() {
         makeAutoObservable(this);
     }
 
-    setAuth(state: boolean) {
-        this.isAuth = state;
-        this.restoring = false;
-        this.profile = undefined;
-        const session = ++this.session;
-        if (state) {
-            ApiService.getProfile().then(
-                ({data}) => this.receiveProfile(session, data),
-                () => this.receiveProfile(session, null)
-            );
-        }
-    }
-
-    private receiveProfile(session: number, profile: UserItem | null) {
-        if (session === this.session) this.profile = profile;
-    }
-
-    setUser(user: UserItem) {
-        this.user = user
-    }
-
-    setBadRequest(badRequest: any) {
-        this.badRequest = badRequest
-        console.log(badRequest)
-    }
-
-    setProjects(projects: ProjectItem[]) {
-        this.projects = projects
+    get isAuth() {
+        return Boolean(this.profile);
     }
 
     async checkAuth() {
+        if (this.checking || this.signingOut) return;
+        this.checking = true;
+        this.restoring = true;
         try {
-            const response = await ApiService.getRefresh();
-            console.log(response)
-            localStorage.setItem('token', response.data.access);
-            this.setAuth(true);
-        }catch (err: any) {
-            console.error(err.response?.data);
-            this.setAuth(false);
-            localStorage.removeItem('refresh');
-            localStorage.removeItem('token');
-            window.location.reload();
-            if (err.response?.status === 400) {
-                this.setBadRequest(err.response.data);
+            const { data } = await ApiService.getProfile();
+            if (!data || typeof data.username !== 'string' || !data.username) {
+                throw new Error('Invalid profile');
             }
-        }
-
-    }
-
-    async login(username: string, password: string) {
-        try {
-            this.setBadRequest(null);
-            const response = await ApiService.login(username, password);
-            console.log(response)
-            localStorage.setItem('token', response.data.access);
-            localStorage.setItem('refresh', response.data.refresh);
-            this.setAuth(true);
-        } catch (err: any) {
-            console.error(err.response?.data);
-            if (err.response?.status === 400) {
-                this.setBadRequest(err.response.data);
+            runInAction(() => {
+                if (this.profile && this.profile.username !== data.username) {
+                    window.location.replace('/projects');
+                    return;
+                }
+                this.profile = data;
+                this.restoring = false;
+                this.checking = false;
+            });
+        } catch (error) {
+            if (isAxiosError(error) && [401, 403].includes(error.response?.status ?? 0)) {
+                window.location.replace(idStart);
+                return;
             }
-        }
-    }
-
-    async register(username: string, password: string, email: string, first_name: string, last_name: string, phone: string, github: string, telegram_username: string, telegram_id: number) {
-        try {
-            this.setBadRequest(null);
-            const response = await ApiService.register(username, password, email, first_name, last_name, phone, github, telegram_username, telegram_id);
-            this.setUser(response.data);
-        } catch (err: any) {
-            console.error(err.response?.data);
-            if (err.response?.status === 400) {
-                this.setBadRequest(err.response.data);
-            }
+            runInAction(() => {
+                this.restoring = false;
+                this.checking = false;
+                this.profile = undefined;
+            });
         }
     }
 
     async logout() {
+        if (this.signingOut) return;
+        this.signingOut = true;
+        this.logoutFailed = false;
         try {
             await ApiService.logout();
-            localStorage.removeItem('token');
-            localStorage.removeItem('refresh');
-            this.setAuth(false);
-        } catch (err) {
-            console.error(err);
+            runInAction(() => { this.profile = undefined; });
+            window.location.replace(signedOut);
+        } catch {
+            runInAction(() => {
+                this.signingOut = false;
+                this.logoutFailed = true;
+            });
         }
     }
-
-    async getProjects() {
-        try {
-            const response = await ApiService.getProjects();
-            console.log(response)
-            this.setProjects(response.data);
-        } catch (err) {
-            console.error(err);
-        }
-    }
-
 }

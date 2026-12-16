@@ -1,0 +1,14 @@
+**
+!requirements.txt
+!backend/
+!backend/**/*.py
+!frontend/
+!frontend/package*.json
+!frontend/index.html
+!frontend/tsconfig*.json
+!frontend/vite.config.ts
+!frontend/public/**
+!frontend/src/**
+**/.env*
+**/node_modules
+**/__pycache__

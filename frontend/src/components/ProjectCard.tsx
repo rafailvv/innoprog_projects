@@ -1,3 +1,4 @@
+import { mediaPath } from '../http';
 import {Card, Box, Stack, Typography, Divider, Chip, CardContent, CardHeader, CardMedia} from "@mui/material";
 import {Difficulty, ProjectItem} from "../models/types";
 
@@ -68,7 +69,7 @@ function ProjectCard({project}: Props) {
                         <CardMedia
                             component="img"
                             onLoad={event => event.currentTarget.classList.add('loaded-image')}
-                            image={company.logo}
+                            image={mediaPath(company.logo)}
                             title={company.name}
                             alt={company.name}
                             style={{
