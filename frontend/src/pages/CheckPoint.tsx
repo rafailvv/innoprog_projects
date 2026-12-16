@@ -37,6 +37,7 @@ function CheckPoint() {
             })
             .catch(error => console.error(error));
     }
+    const [submissionsFailed, setSubmissionsFailed] = useState(false);
     useEffect(() => {
         let active = true;
         const projectKey = Number(projectId);
@@ -46,6 +47,7 @@ function CheckPoint() {
         setUserSubmissions(undefined);
         setOtherSubmissions(undefined);
         setLoadError(false);
+        setSubmissionsFailed(false);
 
         if (!Number.isSafeInteger(projectKey) || projectKey < 1 ||
             !Number.isSafeInteger(pointKey) || pointKey < 1) {
@@ -72,13 +74,13 @@ function CheckPoint() {
                 setUserSubmissions(data.user_submissions);
                 setOtherSubmissions(data.other_submissions.filter(sub => (sub.accepted && sub.is_visible) || sub.user.teacher));
             })
-            .catch(error => console.error(error));
+            .catch(() => { if (active) setSubmissionsFailed(true); });
 
         return () => { active = false; };
     }, [projectId, checkPointId]);
 
     if (loadError && (!project || !checkPoint)) return <><Header/><div role="alert">Не удалось загрузить проект. <button onClick={() => window.location.reload()}>Повторить</button></div></>;
-    if (!project || !checkPoint) return <><Header/><PageSkeleton kind="detail"/></>;
+    if (!project || !checkPoint) return <><Header/><PageSkeleton kind="checkpoint"/></>;
 
     return (
         <Box>
@@ -113,9 +115,9 @@ function CheckPoint() {
                         чужие решения
                     </Button>
                 </Box>
-                {solutionsToggle == 0 ?
-
-                    <Box>
+                {submissionsFailed ? <div role="alert">Не удалось загрузить решения</div> :
+                    !userSubmissions ? <PageSkeleton kind="solutions" label="Загрузка решений" /> :
+                    solutionsToggle == 0 ? <Box>
                         <Stack sx={{ mb: 1 }}>
                             {userSubmissions?.map((value) =>
                                 <PaperSubmission key={value.id} value={value}

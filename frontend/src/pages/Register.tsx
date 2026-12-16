@@ -30,14 +30,21 @@ const Register: FC = () => {
     const [errors, setErrors] = useState<FormErrors>({});
     const { store } = useContext(Context);
 
+    const [sending, setSending] = useState(false);
     const submitRegister = async (e: React.FormEvent) => {
         e.preventDefault();
-        await store.register(username, password, email, firstName, lastName, phone, github, telegramUsername, telegramId);
+        if (sending) return;
+        setSending(true);
+        try {
+            await store.register(username, password, email, firstName, lastName, phone, github, telegramUsername, telegramId);
 
-        if (store.badRequest) {
-            setErrors(store.badRequest);
-        } else {
-            navigator("/login");
+            if (store.badRequest) {
+                setErrors(store.badRequest);
+            } else {
+                navigator("/login");
+            }
+        } finally {
+            setSending(false);
         }
     };
 
@@ -129,7 +136,7 @@ const Register: FC = () => {
                     Войти
                 </Link>
             </Typography>
-            <Button
+            <Button disabled={sending} aria-busy={sending}
                 type="submit"
                 variant="contained"
                 sx={{
@@ -145,7 +152,7 @@ const Register: FC = () => {
                     },
                 }}
             >
-                Зарегистрироваться
+                {sending ? 'Отправляем…' : 'Зарегистрироваться'}
             </Button>
         </Box>
     );

@@ -33,7 +33,8 @@ export default class ApiService {
 
     //users
     static async getProjects(): Promise<AxiosResponse<any>> {
-        return $api.get('/project/all/')
+        // The catalog is public and independent of JWT renewal.
+        return axios.get<ProjectItem[]>(API_URL + '/project/all/')
     }
     static async getHotProjects(): Promise<AxiosResponse<ProjectItem[]>> {
         return $api.get('/project/hot/')

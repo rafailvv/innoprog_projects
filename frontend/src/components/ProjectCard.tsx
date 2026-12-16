@@ -67,6 +67,7 @@ function ProjectCard({project}: Props) {
                     <Box sx={{pt: 1}}>
                         <CardMedia
                             component="img"
+                            onLoad={event => event.currentTarget.classList.add('loaded-image')}
                             image={company.logo}
                             title={company.name}
                             alt={company.name}

@@ -1,3 +1,4 @@
+import logo from '../assets/logo_innoprog_projects.svg';
 import {Box, Button, TextField, Typography, Link} from '@mui/material';
 import {FC, useContext, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
@@ -12,14 +13,21 @@ const Login: FC = () => {
 
     const {store} = useContext(Context);
 
+    const [sending, setSending] = useState(false);
     const login = async () => {
-        await store.login(username, password);
-        console.log(store.isAuth);
-        if (!store.isAuth) {
-            setLoginFailed(true);
-        } else {
-            navigator('/projects');
-            window.location.reload();
+        if (sending) return;
+        setSending(true);
+        try {
+            await store.login(username, password);
+            console.log(store.isAuth);
+            if (!store.isAuth) {
+                setLoginFailed(true);
+            } else {
+                navigator('/projects');
+
+            }
+        } finally {
+            setSending(false);
         }
     }
 
@@ -34,7 +42,7 @@ const Login: FC = () => {
                 textAlign: 'center',
             }}
         >
-            <img src="src/assets/logo_innoprog_projects.svg" alt="Logo"
+            <img src={logo} alt="Logo"
                  style={{marginTop: '50px', marginBottom: '20px', width: '35ch', position: 'absolute', top: '20px'}}/>
 
             <Box
@@ -107,7 +115,7 @@ const Login: FC = () => {
                         Зарегистрируйтесь
                     </Link>
                 </Typography>
-                <Button
+                <Button disabled={sending} aria-busy={sending}
                     variant="contained"
                     onClick={login}
                     sx={{
@@ -123,7 +131,7 @@ const Login: FC = () => {
                         },
                     }}
                 >
-                    Войти
+                    {sending ? 'Входим…' : 'Войти'}
                 </Button>
             </Box>
         </Box>

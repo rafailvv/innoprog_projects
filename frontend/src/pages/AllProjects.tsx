@@ -19,28 +19,27 @@ const AllProjects: FC = () => {
 
     useEffect(() => {
         let active = true;
-        const loadTab = (tab: number, request: Promise<{ data: ProjectItem[] }>, onSuccess: (projects: ProjectItem[]) => void) => {
-            request.then(({ data }) => { if (active) onSuccess(data); })
-                .catch(() => { if (active) setFailedTabs(previous => [...previous, tab]); });
-        };
+        ApiService.getProjects()
+            .then(({data}) => { if (active) setAllProjects(data); })
+            .catch(() => { if (active) setFailedTabs(previous => [...previous, 0]); });
+        return () => { active = false; };
+    }, []);
 
-        setFailedTabs([]);
-        setActiveTab(0);
-        setAllProjects(undefined);
-        setDoneProjects(undefined);
-        setInProgressProjects(undefined);
-        loadTab(0, ApiService.getProjects(), setAllProjects);
-        if (isAuth) {
-            loadTab(1, ApiService.getInProgressProjects(), setInProgressProjects);
-            loadTab(2, ApiService.getDoneProjects(), setDoneProjects);
-        }
-
+    useEffect(() => {
+        if (!isAuth) return;
+        let active = true;
+        ApiService.getInProgressProjects()
+            .then(({data}) => { if (active) setInProgressProjects(data); })
+            .catch(() => { if (active) setFailedTabs(previous => [...previous, 1]); });
+        ApiService.getDoneProjects()
+            .then(({data}) => { if (active) setDoneProjects(data); })
+            .catch(() => { if (active) setFailedTabs(previous => [...previous, 2]); });
         return () => { active = false; };
     }, [isAuth]);
 
     return (
         <>
-            <Header key={String(isAuth)} changeProjectsTab={setActiveTab} />
+            <Header changeProjectsTab={setActiveTab} />
             {failedTabs.includes(activeTab) ? (
                 <div role="alert">Не удалось загрузить проекты. <button onClick={() => window.location.reload()}>Повторить</button></div>
             ) : !visibleProjects && <PageSkeleton label="Загрузка проектов" />}

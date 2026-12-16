@@ -23,18 +23,25 @@ function FeedbackDialog(props: SimpleDialogProps) {
             grade: grade
         });
     };
+    const [sending, setSending] = useState(false);
     const sendFeedback = async () => {
+        if (sending) return;
+        setSending(true);
         try {
-            const response = await ApiService.postFeedbackBySubmissionId(submissionId, {
-                comment: comment,
-                grade: grade
-            })
-            console.log(response.data)
-            setComment('')
-            handleClose()
-        } catch (e: any) {
-            if (e as AxiosError && e.response?.status === 400) setErrorText(e.response.data.error)
-            console.error(e)
+            try {
+                const response = await ApiService.postFeedbackBySubmissionId(submissionId, {
+                    comment: comment,
+                    grade: grade
+                })
+                console.log(response.data)
+                setComment('')
+                handleClose()
+            } catch (e: any) {
+                if (e as AxiosError && e.response?.status === 400) setErrorText(e.response.data.error)
+                console.error(e)
+            }
+        } finally {
+            setSending(false);
         }
     }
 
@@ -45,7 +52,7 @@ function FeedbackDialog(props: SimpleDialogProps) {
     };
 
     return (
-        <Dialog onClose={handleClose} open={open} fullWidth>
+        <Dialog onClose={sending ? undefined : handleClose} open={open} fullWidth>
             <DialogTitle variant="h5">ОБРАТНАЯ СВЯЗЬ</DialogTitle>
             <DialogContent>
                 <Typography variant="h6" fontWeight={'bold'}>Ссылка на код решения</Typography>
@@ -80,7 +87,7 @@ function FeedbackDialog(props: SimpleDialogProps) {
                     step={1} min={1} max={5}
                     valueLabelDisplay="on"
                     onChange={(_, value) => setGrade(value as number)} />
-                <Button fullWidth variant="contained" type="submit" onClick={sendFeedback}>Отправить</Button>
+                <Button disabled={sending} aria-busy={sending} fullWidth variant="contained" type="submit" onClick={sendFeedback}>{sending ? 'Отправляем…' : 'Отправить'}</Button>
             </DialogContent>
             {/* <DialogActions>
                 

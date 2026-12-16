@@ -5,6 +5,9 @@ import ApiService from "../services/ApiService";
 export default class Store {
     user = {} as UserItem
     isAuth = false;
+    restoring = Boolean(localStorage.getItem('token'));
+    profile: UserItem | null | undefined;
+    private session = 0;
     badRequest = {} as any;
     projects = [] as ProjectItem[];
 
@@ -13,7 +16,20 @@ export default class Store {
     }
 
     setAuth(state: boolean) {
-        this.isAuth = state
+        this.isAuth = state;
+        this.restoring = false;
+        this.profile = undefined;
+        const session = ++this.session;
+        if (state) {
+            ApiService.getProfile().then(
+                ({data}) => this.receiveProfile(session, data),
+                () => this.receiveProfile(session, null)
+            );
+        }
+    }
+
+    private receiveProfile(session: number, profile: UserItem | null) {
+        if (session === this.session) this.profile = profile;
     }
 
     setUser(user: UserItem) {

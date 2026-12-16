@@ -10,6 +10,7 @@ interface State {
 }
 
 const store = new Store();
+if (store.restoring) void store.checkAuth();
 export const Context = createContext<State>({ store });
 
 

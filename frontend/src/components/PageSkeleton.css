@@ -1,22 +1,82 @@
-
-.soft-page-placeholder {width:100%;min-width:0;box-sizing:border-box;padding:28px;}
-.soft-page-placeholder > div {animation:soft-placeholder-enter 160ms ease-out 300ms both;}
-.soft-placeholder-title {display:block;width:min(55%,380px);height:28px;margin:12px 0 28px;}
-.soft-placeholder-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;}
-.soft-placeholder-card {padding:20px;border:1px solid #e7e4ed;border-radius:20px;background:#fff;min-width:0;}
-.soft-placeholder-line {display:block;width:88%;height:14px;margin:14px 0;}
-.soft-placeholder-line.short {width:55%;}
-.soft-placeholder-cover {display:block;height:170px;width:100%;margin-bottom:22px;}
-.soft-placeholder-fill {position:relative;overflow:hidden;isolation:isolate;background:#eeedf2;border-radius:9px;}
-.soft-placeholder-fill::after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 15%,rgba(255,255,255,.38) 50%,transparent 85%);transform:translateX(-100%);animation:soft-placeholder-wave 3s ease-in-out .2s infinite;}
-.soft-page-placeholder[data-kind="detail"] .soft-placeholder-grid {grid-template-columns:1fr;}
-.soft-page-placeholder[data-kind="detail"] .soft-placeholder-cover {height:240px;}
-.soft-motion-label {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
-@keyframes soft-placeholder-enter {from {opacity:0;} to {opacity:1;}}
-@keyframes soft-content-enter {from {opacity:.72;} to {opacity:1;}}
-@keyframes soft-placeholder-wave {0%,10%{transform:translateX(-100%);}80%,100%{transform:translateX(100%);}}
-@media(max-width:700px){.soft-page-placeholder{padding:18px;}.soft-placeholder-grid{grid-template-columns:1fr;}}
-@media(prefers-reduced-motion:reduce){.soft-page-placeholder > div{animation-duration:0s;}.soft-placeholder-fill::after{display:none;animation:none;}}
-
-#root > .MuiBox-root,#root > .MuiContainer-root {animation:soft-content-enter 180ms ease-out both;}
-@media(prefers-reduced-motion:reduce){#root > .MuiBox-root,#root > .MuiContainer-root{animation:none;}}
+.read-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 3px;
+  background: #9c78ff;
+  transform-origin: left;
+  transform: scaleX(.7);
+  animation: read-start 250ms ease-out, read-wait 9s 250ms ease-out forwards;
+  z-index: 1600;
+  pointer-events: none;
+}
+@keyframes read-start { from { transform: scaleX(0) } }
+@keyframes read-wait { to { transform: scaleX(.94) } }
+.soft-line {
+  display: block;
+  background: linear-gradient(105deg, #eaecf0 35%, #f8f9fb 50%, #eaecf0 65%) 100% 0 / 300% 100%;
+  animation: read-wave 1.8s ease-in-out infinite;
+  height: 15px;
+  border-radius: 7px;
+  max-width: 100%;
+}
+@keyframes read-wave { to { background-position: 0 0 } }
+@keyframes read-enter { from { opacity: .8 } }
+@keyframes image-enter { from { opacity: .55; filter: blur(7px) } }
+@keyframes read-spin { to { transform: rotate(1turn) } }
+button[aria-busy="true"]::before {
+  content: '';
+  display: inline-block;
+  vertical-align: -.1em;
+  width: .85em;
+  height: .85em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  margin-right: .55em;
+  animation: read-spin .75s linear infinite;
+}
+.loaded-image { animation: image-enter 250ms ease-out }
+@media (prefers-reduced-motion: reduce) {
+  .soft-line, .read-progress, .loaded-image, button[aria-busy="true"]::before { animation: none }
+}
+.project-preview {
+  width: 250px;
+  height: 350px;
+  box-sizing: content-box;
+  display: grid;
+  grid-template-rows: 48px 214px 42px 46px;
+  border: 1px solid #e7e8ee;
+  border-radius: 12px;
+}
+.preview-center, .preview-row, .preview-back { display: flex; align-items: center; gap: 8px }
+.preview-center { justify-content: center }
+.project-preview > div + div { border-top: 1px solid #eff0f3 }
+.preview-description { display: grid; padding: 18px 24px; gap: 7px }
+.preview-description > span:nth-child(5) { margin-top: 8px }
+.preview-back { height: 37px; padding-left: 8px }
+.preview-title { min-height: 50px }
+.preview-title > span:nth-child(4), .preview-user > span:last-child { margin-left: auto }
+.preview-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin: 16px }
+.preview-panel, .preview-solution {
+  margin-bottom: 16px;
+  border-radius: 16px;
+  box-shadow: 0 1px 5px #24263922;
+}
+.preview-panel { display: grid; gap: 12px; padding: 20px 16px }
+.preview-stage { padding-left: 16px; height: 36px; gap: 36px }
+.preview-solution { padding: 11px 8px; border-radius: 4px }
+.preview-user > div { display: grid; gap: 7px; min-width: 0 }
+@media (max-width: 600px) {
+  .preview-actions { gap: 12px }
+  .preview-title > span:nth-child(3), .preview-title > span:nth-child(4) { display: none }
+}
+.feedback-vote span { font-size: 15px; min-width: 2ch; font-variant-numeric: tabular-nums }
+@keyframes vote-in { 50% { transform: scale(1.16) } }
+@media (prefers-reduced-motion: no-preference) {
+  .feedback-vote[aria-pressed=true] svg { animation: vote-in 220ms ease-out }
+  #root > .MuiBox-root, #root > header + div { animation: read-enter 250ms ease-out }
+}
+@media (prefers-reduced-motion: reduce) {
+  .MuiTouchRipple-root { display: none }
+  .MuiButtonBase-root, .MuiDialog-container, .MuiSnackbar-root > * { transition: none !important }
+}

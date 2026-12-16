@@ -1,32 +1,15 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useState } from 'react';
 import { Context } from '../main';
 import { observer } from 'mobx-react-lite';
 import { Button, Avatar, Typography, Tabs, Tab, AppBar, Toolbar, Box } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import logo from '../assets/logo_innoprog_projects.svg';
-import { UserItem } from "../models/types.ts";
-import ApiService from "../services/ApiService.ts";
-
 
 function Header({ changeProjectsTab, disabledTabs }: { changeProjectsTab?: (tab: number) => void, disabledTabs?: boolean }) {
     const { store } = useContext(Context);
     const navigator = useNavigate();
-    const [profile, setProfile] = useState<UserItem | null>(null);
+    const { profile, restoring, isAuth } = store;
     const [activeTab, setActiveTab] = useState(0);
-    useEffect(() => {
-        const fetchData = async () => {
-            try {
-                const profile = await ApiService.getProfile();
-                setProfile(profile.data);
-                console.log(profile);
-            } catch (error) {
-                console.error('Failed to fetch projects', error);
-            }
-        };
-
-        fetchData();
-    }, [store]);
-
     const handleLoginClick = () => {
         navigator('/login');
     };
@@ -44,7 +27,7 @@ function Header({ changeProjectsTab, disabledTabs }: { changeProjectsTab?: (tab:
                 <Button onClick={() => navigator('/projects')} sx={{flexShrink:0,p:0}}>
                     <img src={logo} alt="Logo" style={{ height: '50px', width: '140px', objectFit: 'contain' }} />
                 </Button>
-                <Box visibility={store.isAuth ? 'visible' : 'hidden'} sx={{ display:store.isAuth ? 'block' : 'none', flexGrow: 1, minWidth:0, order:{xs:3,md:0}, width:{xs:'100%',md:'auto'} }}>
+                <Box visibility={store.isAuth ? 'visible' : 'hidden'} sx={{ display:isAuth || restoring ? 'block' : 'none', flexGrow: 1, minWidth:0, order:{xs:3,md:0}, width:{xs:'100%',md:'auto'} }}>
                     <Tabs
                         value={activeTab}
                         aria-label="project tabs"
@@ -60,13 +43,15 @@ function Header({ changeProjectsTab, disabledTabs }: { changeProjectsTab?: (tab:
                         <Tab label="Завершённые" disabled={disabledTabs} />
                     </Tabs>
                 </Box>
-                {(store.isAuth && profile !== null) ? (
+                {restoring || (isAuth && profile === undefined) ? (
+                    <Box aria-hidden="true" className="soft-line" sx={{width: 78, height: 20, ml: 'auto', mr: '15px'}} />
+                ) : isAuth ? (
                     <>
                         <Typography
-                            sx={{ mr: '15px' }}
+                            sx={{ mr: '15px', ml: 'auto', maxWidth: '25vw' }} noWrap
                             variant='h6'
                         >
-                            {profile.first_name}
+                            {profile?.first_name || 'Профиль'}
                         </Typography>
                     </>
                 ) : (

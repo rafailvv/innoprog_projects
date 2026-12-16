@@ -1,17 +1,16 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import './App.css'
-import Register from './pages/Register'
-import Login from './pages/Login'
-import { useContext, useEffect, useState } from 'react'
-import { Context } from './main'
+import { lazy, Suspense, useState } from 'react'
 import AllProjects from './pages/AllProjects'
-import Project from './pages/Project'
-import CheckPoint from './pages/CheckPoint'
-import { observer } from 'mobx-react-lite'
 import { createTheme, ThemeProvider } from '@mui/material'
-import Submission from './pages/Submission'
-// import Header from './components/Header'
+import PageSkeleton from './components/PageSkeleton'
+import Header from './components/Header'
 
+const Register = lazy(() => import('./pages/Register'))
+const Login = lazy(() => import('./pages/Login'))
+const Project = lazy(() => import('./pages/Project'))
+const CheckPoint = lazy(() => import('./pages/CheckPoint'))
+const Submission = lazy(() => import('./pages/Submission'))
 
 const theme = createTheme({
     palette: {
@@ -61,58 +60,17 @@ const theme = createTheme({
 
 function App() {
     const routers = [
-        // {
-        //     element:
-        //     <>
-        //         <Header/>
-        //         <Outlet />
-        //     </>,
-        //     path:"/",
-
-        //     children: [
-        //         {
-        //             path: "/login",
-        //             element: <Login />,
-        //             index: true,
-        //         },
-        //         {
-        //             path: "/register",
-        //             element: <Register />,
-        //             index: true,
-        //         },
-        //         {
-        //             path: "/projects",
-        //             element: <AllProjects />,
-        //             index: true,
-        //         },
-        //         {
-        //             path: "/projects/:projectId",
-        //             element: <Project />,
-        //             index: true,
-        //         },
-        //         {
-        //             path: "/projects/:projectId/:checkPointId",
-        //             element: <CheckPoint />,
-        //             index: true,
-        //         },
-        //         {
-        //             path: "*",
-        //             element: <Navigate to="/projects" />,
-        //             index: true,
-        //         }
-        //     ]
-        // },
         {
             path: "/",
             element: <Navigate to="/projects" />
         },
         {
             path: "/login",
-            element: <Login />
+            element: <Suspense fallback={<PageSkeleton kind="detail" />}><Login /></Suspense>
         },
         {
             path: "/register",
-            element: <Register />
+            element: <Suspense fallback={<PageSkeleton kind="detail" />}><Register /></Suspense>
         },
         {
             path: "/projects",
@@ -120,28 +78,22 @@ function App() {
         },
         {
             path: "/projects/:projectId",
-            element: <Project />
+            element: <Suspense fallback={<><Header /><PageSkeleton kind="detail" /></>}><Project /></Suspense>
         },
         {
             path: "/projects/:projectId/:checkPointId",
-            element: <CheckPoint />
+            element: <Suspense fallback={<><Header /><PageSkeleton kind="checkpoint" /></>}><CheckPoint /></Suspense>
         },
         {
             path: "/projects/:projectId/:checkPointId/:submissionId",
-            element: <Submission />
+            element: <Suspense fallback={<><Header /><PageSkeleton kind="comments" /></>}><Submission /></Suspense>
         },
         {
             path: "*",
             element: <Navigate to="/projects" />
         }
     ]
-    const { store } = useContext(Context)
     const [router] = useState(() => createBrowserRouter(routers))
-    useEffect(() => {
-        if (localStorage.getItem('token')) {
-            store.checkAuth()
-        }
-    }, [])
     return (
         <ThemeProvider theme={theme}>
             <RouterProvider router={router} />
@@ -149,4 +101,4 @@ function App() {
     )
 }
 
-export default observer(App);
+export default App;

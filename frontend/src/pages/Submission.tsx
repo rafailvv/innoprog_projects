@@ -1,3 +1,4 @@
+import PageSkeleton from '../components/PageSkeleton';
 import { Box, Button, Container, Stack, TextField, Typography } from "@mui/material"
 import Header from "../components/Header"
 import { useLocation, useNavigate } from "react-router-dom";
@@ -18,13 +19,18 @@ function Submission() {
         link.click();
     };
 
+    const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     useEffect(() => {
+        let active = true;
+        setLoading(true);
+        setFailed(false);
         ApiService.getFeedbacksBySubmissionId(submission.id)
-            .then(response => { console.log(response.data); setFeedbacks(response.data); })
-            .catch(err => console.error(err));
-    }, [])
-
-    console.log(submission)
+            .then(({data}) => { if (active) setFeedbacks(data); })
+            .catch(() => { if (active) setFailed(true); })
+            .finally(() => { if (active) setLoading(false); });
+        return () => { active = false; };
+    }, [submission.id]);
 
     return (
         <Box>
@@ -54,7 +60,7 @@ function Submission() {
 
                 <Typography variant="h5" fontWeight={"bold"} gutterBottom>Комментарии</Typography>
                 <Stack>
-                    {feedbacks.map((value) =>
+                    {loading ? <PageSkeleton kind="comments" label="Загрузка комментариев" /> : failed ? <div role="alert">Не удалось загрузить комментарии</div> : feedbacks.map((value) =>
                         <Feedback key={value.id} feedback={value} />
                     )}
                 </Stack>

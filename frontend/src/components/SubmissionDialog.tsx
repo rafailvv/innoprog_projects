@@ -15,30 +15,37 @@ function SubmissionDialog(props: SimpleDialogProps) {
     const [file, setFile] = useState<File>();
     const [solutionName, setSolutionName] = useState('');
 
+    const [sending, setSending] = useState(false);
     const handleSubmit = async () => {
-
+        if (sending) return;
+        setSending(true);
         try {
-            if (submissionId !== undefined) {
-                console.log(file)
-                const resp = await ApiService.postSubmissionByCheckPointId(
-                    submissionId,
-                    github,
-                    solutionName,
-                    file
-                )
-                console.log(resp)
-            }
-            onClose();
 
-        } catch (err) {
-            console.error(err)
+            try {
+                if (submissionId !== undefined) {
+                    console.log(file)
+                    const resp = await ApiService.postSubmissionByCheckPointId(
+                        submissionId,
+                        github,
+                        solutionName,
+                        file
+                    )
+                    console.log(resp)
+                }
+                onClose();
+
+            } catch (err) {
+                console.error(err)
+            }
+        } finally {
+            setSending(false);
         }
     };
 
     return (
         <Dialog
             open={open}
-            onClose={onClose}
+            onClose={sending ? undefined : onClose}
             sx={{ p: 2 }}
         >
             <DialogTitle variant="h5">
@@ -72,13 +79,13 @@ function SubmissionDialog(props: SimpleDialogProps) {
                     placeholder='https://...'
                     fullWidth
                 />
-                <Button
+                <Button disabled={sending} aria-busy={sending}
                     variant="contained"
                     fullWidth
                     onClick={handleSubmit}
                     sx={{ mt: 2, mb: 1 }}
                 >
-                    Опубликовать
+                    {sending ? 'Отправляем…' : 'Опубликовать'}
                 </Button>
             </DialogContent>
         </Dialog>
