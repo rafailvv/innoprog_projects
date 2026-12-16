@@ -43,6 +43,10 @@ compose(){ sudo -n env REVISION="$REVISION" SLOT_PORT="$SLOT_PORT" docker compos
 [[ -z $(compose ps -aq web) && -z $(ss -lntH "( sport = :$SLOT_PORT )") ]]
 compose build web
 compose run --rm --no-deps web python manage.py check --deploy --fail-level ERROR
+if [[ ${3:-} == --catalog-0002 ]]; then
+  compose run --rm --no-deps web python manage.py showmigrations lite | grep -Fx ' [ ] 0002_catalog_editing'
+  compose run --rm --no-deps web python manage.py migrate lite 0002_catalog_editing --noinput
+fi
 compose run --rm --no-deps web python manage.py migrate --check
 switched=0
 recover(){

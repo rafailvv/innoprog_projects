@@ -178,3 +178,28 @@ nav a[aria-current] svg,.back svg,.card footer svg {color:var(--brand)}
   .MuiDialog-root .MuiInputLabel-root:not(.MuiInputLabel-shrink) {transform:translate(14px,12px)}
   .MuiDialog-root .MuiDialogContent-root {padding-bottom:10px;gap:10px}
 }
+
+.project-cover {width:100%;aspect-ratio:2.4;object-fit:cover;border-radius:15px;display:block;margin-bottom:12px;background:var(--base)}
+.detail .project-cover {max-height:340px}
+.detail .tag + .company {margin-top:16px}
+.card>.tag {align-self:flex-start}
+.manage,.actions,.segments,.accent,.subtle {display:flex;align-items:center;gap:10px}
+.manage {justify-content:space-between;margin-bottom:20px;flex-wrap:wrap}
+.accent,.subtle,.segments {font-size:14px;font-weight:750;border-radius:14px}
+.accent,.subtle,.segments a,.segments button {min-height:46px;padding:10px 16px;justify-content:center;line-height:1.3}
+.accent {background:var(--brand);color:#fff}
+.subtle,.segments {background:var(--paper);border:1px solid var(--line);color:var(--ink)}
+.segments {padding:4px;gap:2px}
+.segments a,.segments button {display:flex;align-items:center;min-height:44px;border-radius:10px;color:var(--muted)}
+.segments [aria-current],.segments [aria-pressed=true],.subtle:hover {background:var(--tint);color:var(--ink)}
+.accent:hover {box-shadow:0 4px 14px #9c78ff50}
+@media(max-width:800px){
+ .manage,.manage .segments,.manage .actions {width:100%}
+ .manage .actions {order:-1}
+ .manage .actions>* {flex:auto;padding-inline:8px;gap:6px}
+ .segments a,.segments button {flex:auto;font-size:13px;padding:6px}
+}
+@media(max-width:375px){
+ .manage .actions button,.segments a,.segments button {font-size:12px}
+ .manage .actions svg {display:none}
+}

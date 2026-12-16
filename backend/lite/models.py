@@ -53,7 +53,16 @@ class Company(models.Model):
         verbose_name_plural = 'Компании'
 
 
+class CatalogEditor(models.Model):
+    # Provisioned by the operator. A local account need not exist before first sign-in.
+    platform_sub = models.CharField(max_length=20, primary_key=True)
+
+
 class Project(models.Model):
+    status = models.CharField(max_length=10, choices=[('draft', 'Черновик'), ('published', 'Опубликован'),
+                                                       ('archived', 'В архиве')], default='published', db_default='published')
+    version = models.PositiveIntegerField(default=1, db_default=1)
+    cover = models.ImageField(upload_to='covers/', blank=True, null=True)
     name = models.CharField(max_length=100)
     description = models.TextField(max_length=1000)
     company = models.ForeignKey(Company, on_delete=models.CASCADE)
@@ -108,6 +117,7 @@ class User(AbstractUser):
 
 
 class Checkpoint(models.Model):
+    position = models.PositiveIntegerField(default=0, db_default=0)
     name = models.CharField(max_length=30)
     description = models.TextField(max_length=1000)
     project = models.ForeignKey(Project, on_delete=models.CASCADE)
@@ -141,6 +151,7 @@ class Submission(models.Model):
 
 
 class Feedback(models.Model):
+    editor_review = models.BooleanField(default=False, db_default=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     submission = models.ForeignKey(Submission, on_delete=models.CASCADE)
     grade = models.PositiveIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])

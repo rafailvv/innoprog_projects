@@ -15,8 +15,18 @@ export function Company({ project }: { project: ProjectItem }) {
     </div>
 }
 
+export function Cover({project}: {project: ProjectItem}) {
+    const src = mediaPath(project.cover)
+    return <>
+        {src && <img className="project-cover" src={src} loading="lazy" alt="" />}
+        {project.status === 'archived' && <span className="tag">В архиве</span>}
+        {project.status === 'draft' && <span className="tag">Черновик</span>}
+    </>
+}
+
 export default function ProjectCard({ project }: { project: ProjectItem }) {
     return <Link className="panel card" to={'/projects/' + project.id + useLocation().search}>
+        <Cover project={project} />
         <Company project={project} />
         <h2>{project.name}</h2><p>{project.description}</p>
         <footer>Участников — {project.users_in_progress}<Icon path="M4 12h16 M13 5l7 7-7 7"/></footer>

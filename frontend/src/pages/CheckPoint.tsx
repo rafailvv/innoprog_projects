@@ -63,7 +63,7 @@ function CheckPoint() {
             .then(({ data }) => {
                 if (!active) return;
                 setUserSubmissions(data.user_submissions);
-                setOtherSubmissions(data.other_submissions.filter(sub => (sub.accepted && sub.is_visible) || sub.user.teacher));
+                setOtherSubmissions(data.other_submissions);
             })
             .catch(() => { if (active) setSubmissionsFailed(true); });
 
@@ -89,7 +89,7 @@ function CheckPoint() {
                     {!visible.length && <p>{solutionsToggle ? 'Публичных решений пока нет.' : 'Добавьте файл или ссылку на код для проверки.'}</p>}
                     {visible.map(value => <PaperSubmission key={value.id} value={value} externalSubmission={solutionsToggle === 1}
                         onChange={updated => setUserSubmissions(items => items?.map(item => item.id === updated.id ? updated : item))} />)}
-                    {!solutionsToggle && !hasOpen && <Button sx={{mt:2}} variant="contained" onClick={() => setSubmissionDialogOpen(true)}>Добавить решение</Button>}
+                    {project.status === 'published' && !solutionsToggle && !hasOpen && <Button sx={{mt:2}} variant="contained" onClick={() => setSubmissionDialogOpen(true)}>Добавить решение</Button>}
                 </>}
             {submissionDialogOpen && <SubmissionDialog open submissionId={checkPoint.id}
                 onClose={saved => { setSubmissionDialogOpen(false); if (saved) setVersion(v => v+1) }} />}

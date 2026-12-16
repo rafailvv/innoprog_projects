@@ -221,3 +221,104 @@ class ProjectsTests(TestCase):
             work.save()
             self.assertEqual(self.client.get(path, secure=True).status_code, 404)
             self.assertFalse(peer.teacher)
+
+    def test_editor_scope_publication_archive_and_review(self):
+        from .models import CatalogEditor
+        self.claims.update(is_staff=True, can_manage_projects=True)
+        editor = self.login()
+        self.assertFalse(self.get('profile/').json()['can_manage_projects'])
+        for endpoint in ('catalog/projects/', 'catalog/companies/'):
+            self.assertEqual(self.post(endpoint, {'name': 'Fake'}).status_code, 403)
+        self.assertFalse(Company.objects.exists())
+        CatalogEditor.objects.create(platform_sub=editor.platform_sub)
+        self.assertTrue(self.get('profile/').json()['can_manage_projects'])
+        self.assertEqual(self.post('catalog/companies/', {'name': 'Demo'}, csrf=False).status_code, 403)
+        company = self.post('catalog/companies/', {'name': 'Demo'}).json()
+        payload = dict(name='Course', company=company['id'], status='draft', difficulty='easy',
+                       description='Work', stages=[dict(name='First'), dict(name='Second')])
+        response = self.post('catalog/projects/', payload)
+        self.assertEqual(response.status_code, 201)
+        item = response.json()
+        pk = item['id']
+        update = f'catalog/projects/{pk}/'
+        points = self.get(f'checkpoint/{pk}/').json()
+        step = points[0]['id']
+        self.assertEqual(len(self.get('project/draft/').json()), 1)
+        self.assertEqual(self.get('project/all/').json(), [])
+        self.subject = '77'
+        participant = self.login()
+        self.assertEqual(self.get('project/draft/').status_code, 403)
+        self.assertEqual(self.get('company/').json(), [])
+        for endpoint in (f'project/{pk}/', f'checkpoint/{pk}/', f'submission/{step}/'):
+            self.assertEqual(self.get(endpoint).status_code, 404)
+        self.assertEqual(self.post(update, payload).status_code, 403)
+        self.assertEqual(self.post(f'project/execution/{pk}/').status_code, 404)
+        self.subject = editor.platform_sub
+        self.login()
+        payload.update(version=item['version'], status='published', stages=[])
+        self.assertEqual(self.post(update, payload).status_code, 400)
+        payload['stages'] = list(reversed(points))
+        published = self.post(update, payload)
+        self.assertEqual(published.status_code, 200)
+        self.assertEqual(self.post(update, payload).status_code, 409)
+        self.assertEqual(self.get(f'checkpoint/{pk}/').json()[1]['id'], step)
+        self.subject = participant.platform_sub
+        self.login()
+        self.assertEqual(len(self.get('project/all/').json()), 1)
+        self.assertEqual(self.post(f'project/execution/{pk}/').status_code, 201)
+        work = self.post(f'submission/{step}/', {'name': 'Solution', 'github': 'https://example.org'}).json()
+        self.subject = editor.platform_sub
+        self.login()
+        self.assertEqual(len(self.get(f'submission/{step}/').json()['other_submissions']), 1)
+        self.assertEqual(self.post(f"feedback/{work['id']}/", {'grade': 5, 'comment': 'OK'}).status_code, 201)
+        payload.update(name='Rejected', version=published.json()['version'], stages=[points[1]])
+        self.assertEqual(self.post(update, payload).status_code, 400)
+        self.assertEqual(Project.objects.get().name, 'Course')
+        self.assertTrue(Submission.objects.filter(pk=work['id']).exists())
+        payload.update(name='Course', stages=points, status='archived')
+        self.assertEqual(self.post(update, payload).status_code, 200)
+        self.assertEqual(len(self.get('project/archived/').json()), 1)
+        self.subject = participant.platform_sub
+        self.login()
+        self.assertEqual(self.get('project/all/').json(), [])
+        self.assertEqual(self.get('project/in-progress/').json()[0]['status'], 'archived')
+        self.assertTrue(self.get(f'checkpoint/{pk}/').json()[0]['is_done'])
+        self.subject = '78'
+        self.login()
+        self.assertEqual(self.get(f'project/{pk}/').status_code, 404)
+        self.subject = editor.platform_sub
+        self.login()
+        CatalogEditor.objects.all().delete()
+        self.assertEqual(self.post(update, payload).status_code, 403)
+
+    def test_catalog_uploads_are_validated_and_private(self):
+        import io
+        import json
+        import tempfile
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+        from .models import CatalogEditor
+        editor = self.login()
+        CatalogEditor.objects.create(platform_sub=editor.platform_sub)
+        company = Company.objects.create(name='Example')
+        data = dict(name='Demo', company=company.pk, difficulty='easy', status='draft', description='', stages=[])
+
+        def create(content):
+            return self.client.post('/api/lite/catalog/projects/', {
+                'payload': json.dumps(data), 'cover': SimpleUploadedFile('cover.png', content),
+                'file': SimpleUploadedFile('demo.txt', b'Example')
+            }, secure=True, HTTP_ORIGIN='https://testserver', HTTP_X_CSRFTOKEN=self.client.cookies['csrftoken'].value)
+
+        with tempfile.TemporaryDirectory() as root, override_settings(MEDIA_ROOT=root):
+            self.assertEqual(create(b'not an image').status_code, 400)
+            self.assertFalse(Project.objects.exists())
+            out = io.BytesIO()
+            Image.new('RGB', (32, 32)).save(out, format='PNG')
+            result = create(out.getvalue()).json()
+            for field in ('cover', 'file'):
+                self.assertEqual(self.client.get(result[field], secure=True).status_code, 200)
+            self.subject = '99'
+            self.login()
+            for field in ('cover', 'file'):
+                self.assertEqual(self.client.get(result[field], secure=True).status_code, 404)

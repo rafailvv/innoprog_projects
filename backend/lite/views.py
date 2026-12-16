@@ -11,6 +11,7 @@ from rest_framework.decorators import api_view
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
+from .editing import is_editor, readable, require_editor
 from .models import Checkpoint, Company, Feedback, Project, Submission
 from .serializers import (CheckpointSerializer, CompanySerializer, FeedbackSerializer,
                           ProfileSerializer, ProjectSerializer, SubmissionSerializer)
@@ -20,6 +21,7 @@ from .serializers import (CheckpointSerializer, CompanySerializer, FeedbackSeria
 @api_view(['GET'])
 def profile(request):
     data = ProfileSerializer(request.user).data
+    data['can_manage_projects'] = is_editor(request.user)
     # Compare with the confirmed Platform account without exposing its numeric ID.
     data['profile_key'] = hashlib.sha256(f'projects:{request.user.platform_sub}'.encode()).hexdigest()
     return Response(data)
@@ -34,19 +36,30 @@ def logout(request):
 
 @api_view(['GET'])
 def companies(request, id=None):
+    items = Company.objects.all()
+    if not is_editor(request.user):
+        items = items.filter(pk__in=readable(request.user).values('company_id'))
     if id is not None:
-        return Response(CompanySerializer(get_object_or_404(Company, pk=id)).data)
-    return Response(CompanySerializer(Company.objects.all(), many=True).data)
+        return Response(CompanySerializer(get_object_or_404(items, pk=id)).data)
+    return Response(CompanySerializer(items.order_by("name"), many=True).data)
 
 
 def finished(user):
-    return Checkpoint.objects.filter(submission__user=user, submission__feedback__user__teacher=True,
+    return Checkpoint.objects.filter(Q(submission__feedback__user__teacher=True) | Q(submission__feedback__editor_review=True),
+                                     submission__user=user,
                                      submission__feedback__grade__gte=4)
 
 
 @api_view(['GET'])
 def catalog(request, category):
-    projects = Project.objects.select_related('company')
+    if category in ('draft', 'archived'):
+        require_editor(request.user)
+        projects = Project.objects.filter(status=category)
+    elif category in ('in-progress', 'done'):
+        projects = readable(request.user).exclude(status='draft')
+    else:
+        projects = Project.objects.filter(status='published')
+    projects = projects.select_related('company')
     if category == 'done':
         steps = Checkpoint.objects.filter(project=OuterRef('pk'))
         projects = projects.filter(Exists(steps), ~Exists(steps.exclude(pk__in=finished(request.user))))
@@ -54,7 +67,7 @@ def catalog(request, category):
         projects = projects.filter(pk__in=request.user.projects.all())
     elif category == 'hot':
         projects = projects.exclude(checkpoint__submission__user=request.user)
-    elif category != 'all':
+    elif category not in ('all', 'draft', 'archived'):
         raise Http404
     projects = projects.annotate(member_count=Count('users')).order_by('-id')
     return Response(ProjectSerializer(projects, many=True).data)
@@ -62,7 +75,7 @@ def catalog(request, category):
 
 @api_view(['GET'])
 def project(request, id):
-    item = get_object_or_404(Project.objects.select_related('company'), pk=id)
+    item = get_object_or_404(readable(request.user).select_related('company'), pk=id)
     data = ProjectSerializer(item).data
     data['in_progress'] = request.user.projects.filter(pk=id).exists()
     return Response(data)
@@ -70,31 +83,35 @@ def project(request, id):
 
 @api_view(['POST', 'DELETE'])
 def execution(request, id):
-    item = get_object_or_404(Project, pk=id)
+    item = get_object_or_404(Project, pk=id, status='published')
     if request.method == 'DELETE':
         request.user.projects.remove(item)
         return Response(status=204)
     request.user.projects.add(item)
-    return Response(ProjectSerializer(request.user.projects.all(), many=True).data, status=201)
+    return Response(ProjectSerializer(request.user.projects.filter(status='published'), many=True).data, status=201)
 
 
 @api_view(['GET'])
 def checkpoints(request, id):
-    steps = get_object_or_404(Project, pk=id).checkpoint_set.select_related('project__company')
-    steps = steps.annotate(is_done=Exists(finished(request.user).filter(pk=OuterRef('pk')))).order_by('pk')
-    return Response(CheckpointSerializer(steps, many=True).data)
+    item = get_object_or_404(readable(request.user).select_related('company').annotate(member_count=Count('users')), pk=id)
+    steps = item.checkpoint_set.annotate(
+        is_done=Exists(finished(request.user).filter(pk=OuterRef('pk')))
+    ).order_by('position', 'pk')
+    response = Response(CheckpointSerializer(steps, many=True).data)
+    response['X-Project-Version'] = str(item.version)
+    return response
 
 
 def accessible(user):
     # Private submissions are owner-only. Peers see approved work and public examples.
     items = Submission.objects.select_related('user', 'checkpoint__project__company').annotate(
-        approvals=Count('feedback', filter=Q(feedback__user__teacher=True, feedback__grade__gte=4)),
+        approvals=Count('feedback', filter=(Q(feedback__user__teacher=True) | Q(feedback__editor_review=True)) & Q(feedback__grade__gte=4)),
         mean_grade=Avg('feedback__grade'),
     )
     public = Q(is_visible=True)
-    if not user.teacher:
+    if not user.teacher and not is_editor(user):
         public &= Q(user__teacher=True) | Q(approvals__gte=2)
-    return items.filter(Q(user=user) | public)
+    return items.filter(Q(user=user) | public, checkpoint__project__in=readable(user))
 
 
 def save_submission(serializer, **values):
@@ -108,16 +125,17 @@ def save_submission(serializer, **values):
 
 
 @api_view(['GET', 'POST', 'PUT', 'DELETE'])
+@transaction.atomic
 def submissions(request, id):
     if request.method == 'GET':
-        point = get_object_or_404(Checkpoint, pk=id)
+        point = get_object_or_404(Checkpoint, pk=id, project__in=readable(request.user))
         rows = list(accessible(request.user).filter(checkpoint=point).order_by('-date_time'))
         return Response({
             'user_submissions': SubmissionSerializer([s for s in rows if s.user_id == request.user.pk], many=True).data,
             'other_submissions': SubmissionSerializer([s for s in rows if s.user_id != request.user.pk], many=True).data,
         })
     if request.method == 'POST':
-        point = get_object_or_404(Checkpoint, pk=id)
+        point = get_object_or_404(Checkpoint.objects.select_for_update(), pk=id, project__status="published")
         return save_submission(SubmissionSerializer(data=request.data), user=request.user,
                                checkpoint=point, date_time=timezone.now())
     item = get_object_or_404(Submission, pk=id, user=request.user)
@@ -154,7 +172,8 @@ def feedback(request, id):
         serializer.is_valid(raise_exception=True)
         try:
             with transaction.atomic():
-                serializer.save(user=request.user, submission=item, date_time=timezone.now())
+                serializer.save(user=request.user, submission=item, date_time=timezone.now(),
+                                editor_review=is_editor(request.user))
         except IntegrityError:
             return Response({'error': 'Вы уже оставляли отзыв.'}, status=400)
         return Response(serializer.data, status=201)
@@ -186,9 +205,14 @@ def media(request, name):
     if name.startswith('file_submissions/'):
         field = get_object_or_404(accessible(request.user), file=name).file
     elif name.startswith('project_files/'):
-        field = get_object_or_404(Project, file=name).file
+        field = get_object_or_404(readable(request.user), file=name).file
+    elif name.startswith('covers/'):
+        field = get_object_or_404(readable(request.user), cover=name).cover
     elif name.startswith('companies/'):
-        field = get_object_or_404(Company, logo=name).logo
+        companies = Company.objects.all()
+        if not is_editor(request.user):
+            companies = companies.filter(pk__in=readable(request.user).values('company_id'))
+        field = get_object_or_404(companies, logo=name).logo
     elif name.startswith('avatar_logo/'):
         field = get_object_or_404(type(request.user), photo_fase=name).photo_fase
     else:

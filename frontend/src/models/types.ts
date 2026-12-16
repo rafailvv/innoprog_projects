@@ -1,4 +1,7 @@
 export interface ProjectItem {
+    status: 'draft' | 'published' | 'archived'
+    version: number
+    cover?: string
     in_progress?: boolean
     id: number
     name: string
@@ -19,7 +22,6 @@ export enum Difficulty {
 export interface CompanyItem {
     id: number
     name: string
-    password: string
     logo: string
     description: string
     url: string
@@ -65,6 +67,7 @@ export interface FeedbackRequest {
 }
 
 export interface UserItem {
+    can_manage_projects?: boolean
     profile_key?: string
     id: number
     username: string

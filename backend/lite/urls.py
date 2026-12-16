@@ -1,11 +1,15 @@
 from django.urls import path
-from . import identity, views
+from . import editing, identity, views
 
 urlpatterns = [
     path('auth/id/start', identity.start),
     path('auth/id/callback', identity.callback),
     path('profile/', views.profile),
     path('logout/', views.logout),
+    path('catalog/companies/', editing.company_write),
+    path('catalog/companies/<int:id>/', editing.company_write),
+    path('catalog/projects/', editing.project_write),
+    path('catalog/projects/<int:id>/', editing.project_write),
     path('company/', views.companies),
     path('company/<int:id>/', views.companies),
     path('project/<int:id>/', views.project),
