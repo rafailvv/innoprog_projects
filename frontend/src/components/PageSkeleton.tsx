@@ -10,7 +10,8 @@ function Bone({w, h = 14, round = false}: {w: number | string; h?: number; round
 
 function Catalog() {
     return <div className="cards">
-        {[0,1,2].map(i => <div key={i} className="panel card">
+        {[0,1,2,3,4,5].map(i => <div key={i} className="panel card">
+            <span className="soft-line project-cover" />
             <div className="company"><Bone w={40} h={40} /><Bone w="35%" /><Bone w={70} h={28} round /></div>
             <h2><Bone w="74%" h={23} /></h2>
             <Bone w="100%" /><Bone w="90%" /><Bone w="55%" />
@@ -23,6 +24,7 @@ function Details({kind}: Props) {
     return <div className="detail pending">
         <div className="back"><Bone w={115} h={20} /></div>
         <div className="panel">
+            {kind === 'detail' && <span className="soft-line project-cover" />}
             {kind === 'detail' ? <div className="company"><Bone w={40} h={40} /><Bone w="34%" /><Bone w={80} h={30} round /></div> :
                 <Bone w={105} h={26} round />}
             <div style={{margin:'18px 0'}}><Bone w="62%" h={42} /></div>

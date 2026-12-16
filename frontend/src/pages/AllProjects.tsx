@@ -1,3 +1,4 @@
+import { CatalogLevels } from '../components/Levels'
 import { useContext } from 'react'
 import { Context } from '../main'
 import { observer } from 'mobx-react-lite'
@@ -48,17 +49,21 @@ function AllProjects() {
         return () => { live = false }
     }, [index, list, tab])
 
-    return <><main>
-        <Banner />
-        {editor && !section && <Manage filter={index} refresh={() => setLists({})} />}
-        {list === undefined ? <PageSkeleton label="Загрузка проектов" /> :
+    function content(rows: ProjectItem[]) {
+        return list === undefined ? <PageSkeleton label="Загрузка проектов" /> :
             list === null ? <div role="alert">Не удалось загрузить проекты. <button onClick={() => setLists({})}>Повторить</button></div> :
-            list.length ? <ProjectGrid projects={list} /> :
+            rows.length ? <ProjectGrid projects={rows} /> :
             <section key={index} className="empty panel" role="status">
                 <img src={folder} alt="" />
                 <h2>{tab.empty}</h2><p>{editor && index === 0 ? 'Добавьте первый проект. До публикации его увидят только редакторы.' : tab.hint}</p>
                 {section !== 0 && <Link className="primary" to="/projects">Перейти в каталог</Link>}
-            </section>}
+            </section>
+    }
+
+    return <><main>
+        <Banner />
+        {editor && !section && <Manage filter={index} refresh={() => setLists({})} />}
+        {index === 0 ? <CatalogLevels projects={list}>{content}</CatalogLevels> : content(list ?? [])}
     </main></>
 }
 

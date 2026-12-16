@@ -203,3 +203,27 @@ nav a[aria-current] svg,.back svg,.card footer svg {color:var(--brand)}
  .manage .actions button,.segments a,.segments button {font-size:12px}
  .manage .actions svg {display:none}
 }
+
+/* The labels carry the same meaning without colour. */
+[data-level=easy] {--tone:#126342;--wash:#def7ea;--dot:#179861}
+[data-level=medium] {--tone:#784d00;--wash:#fff2bf;--dot:#e2a300}
+[data-level=hard] {--tone:#a12536;--wash:#ffe5e8;--dot:#e24959}
+@media (prefers-color-scheme:dark) {
+  [data-level=easy] {--tone:#91efbf;--wash:#173d33;--dot:#4ad497}
+  [data-level=medium] {--tone:#ffdb78;--wash:#44361c;--dot:#ffc233}
+  [data-level=hard] {--tone:#ffa9b2;--wash:#4c2732;--dot:#ff7587}
+}
+.tag.difficulty,.levels button {display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.tag.difficulty {color:var(--tone);background:var(--wash);flex:none}
+.difficulty::before,.levels [data-level]::before {content:'';width:8px;height:8px;border-radius:50%;background:var(--dot)}
+.levels {display:flex;gap:8px;margin:0 0 20px;flex-wrap:wrap}
+.levels button {background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:8px 16px;min-height:44px;font-size:14px;font-weight:750}
+.levels button span {min-width:1ch;opacity:.8;font-variant-numeric:tabular-nums}
+.levels button:hover {border-color:var(--tone,var(--brand))}
+.levels button[aria-pressed=true] {background:var(--wash,var(--ink));color:var(--tone,var(--paper));border-color:currentColor}
+.levels button:first-child[aria-pressed=true] {border-color:var(--ink)}
+.soft-line.project-cover {height:auto;border-radius:15px}
+@media(max-width:540px){
+  .levels {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:14px}
+  .levels button {font-size:13px;padding:6px;border-radius:14px}
+}

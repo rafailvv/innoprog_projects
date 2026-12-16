@@ -1,3 +1,4 @@
+import { LevelBadge } from './Levels'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { mediaPath } from '../http'
@@ -11,7 +12,7 @@ export function Company({ project }: { project: ProjectItem }) {
     return <div className="company">
         <span className="logo">{src && !broken ? <img src={src} alt="" onError={() => setBroken(true)} /> : name[0]}</span>
         <strong>{name}</strong>
-        <span className="tag">{{easy:'Лёгкий',medium:'Средний',hard:'Сложный'}[project.difficulty]}</span>
+        <LevelBadge value={project.difficulty} />
     </div>
 }
 

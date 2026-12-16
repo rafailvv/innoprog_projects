@@ -1,3 +1,4 @@
+import { CatalogLevels } from './components/Levels'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import '@fontsource-variable/manrope'
 import './App.css'
@@ -65,9 +66,11 @@ function App() {
 }
 
 function Pending() {
-    const depth = useLocation().pathname.split('/').filter(Boolean).length
+    const { pathname, search } = useLocation()
+    const depth = pathname.split('/').filter(Boolean).length
     return depth > 1 ? <PageSkeleton kind={depth === 2 ? 'detail' : depth === 3 ? 'checkpoint' : 'comments'} /> :
-        <main><Banner /><PageSkeleton /></main>
+        <main><Banner />{search.includes('tab=') || search.includes('view=') ? <PageSkeleton /> :
+            <CatalogLevels>{() => <PageSkeleton />}</CatalogLevels>}</main>
 }
 
 export default observer(App)
