@@ -13,6 +13,9 @@ interface State {
 const store = new Store();
 if (!idFailed && location.pathname !== signedOut) {
   void store.checkAuth();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && store.isAuth) void store.refreshPortrait();
+  });
   window.addEventListener('pageshow', event => {
     if (event.persisted) window.location.reload();
   });

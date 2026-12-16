@@ -79,6 +79,8 @@ class ProjectsTests(TestCase):
         self.assertEqual(self.get(path).url, '/login?id=failed')
         profile = self.get('profile/')
         self.assertEqual(profile.status_code, 200)
+        import hashlib
+        self.assertEqual(profile.json()['profile_key'], hashlib.sha256(f'projects:{self.subject}'.encode()).hexdigest())
         self.assertNotIn('platform_sub', profile.json())
         self.assertNotIn('password', profile.json())
         self.assertIn('csrftoken', profile.cookies)
@@ -134,6 +136,18 @@ class ProjectsTests(TestCase):
         self.assertEqual(self.get('profile/').status_code, 401)
         self.live = True
         self.assertEqual(self.get('profile/').status_code, 401)
+
+    def test_project_membership_survives_reload(self):
+        self.login()
+        project = Project.objects.create(company=Company.objects.create(name='Demo'), name='Demo', price=0)
+        detail = f'project/{project.pk}/'
+        change = f'project/execution/{project.pk}/'
+        self.assertFalse(self.get(detail).json()['in_progress'])
+        self.assertEqual(self.post(change).status_code, 201)
+        self.assertTrue(self.get(detail).json()['in_progress'])
+        self.assertEqual(self.client.delete('/api/lite/' + change, secure=True,
+            HTTP_ORIGIN='https://testserver', HTTP_X_CSRFTOKEN=self.client.cookies['csrftoken'].value).status_code, 204)
+        self.assertFalse(self.get(detail).json()['in_progress'])
 
     def test_writes_private_work_and_feedback_permissions(self):
         owner = self.login()

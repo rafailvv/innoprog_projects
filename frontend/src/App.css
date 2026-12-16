@@ -1,70 +1,102 @@
-#root {
-  /* max-width: 1280px; */
-  margin: 0 auto;
-  /* text-align: center; */
+.top {background:var(--paper);border-bottom:1px solid var(--line)}
+.top-inner,.account,nav,nav a,.company,.row,.back,.primary,.exit,.tabs,.card footer {display:flex;align-items:center}
+.top-inner {width:var(--width);margin:auto;min-height:80px;gap:clamp(16px,4vw,64px)}
+.brand img {display:block;width:143px}
+nav {gap:4px}
+nav a,.tabs button,.exit {gap:9px;color:var(--muted);font-size:14px;font-weight:700;padding:12px 16px;border-radius:13px;white-space:nowrap}
+nav a:hover,.exit:hover,.tabs button:hover,.row:hover {background:var(--base);color:var(--ink)}
+nav a[aria-current],.tabs [aria-pressed=true] {background:var(--tint);color:var(--ink)}
+nav a[aria-current] svg,.back svg,.card footer svg {color:var(--brand)}
+.account {gap:11px;margin-left:auto;min-width:0}
+.portrait,.logo,.number {flex:none;display:grid;place-items:center;width:40px;height:40px;background:var(--tint);font-size:14px;font-weight:800;border-radius:50%;overflow:hidden}
+.portrait img,.logo img {display:block;width:100%;height:100%;object-fit:cover;animation:image-enter .25s ease-out}
+.username,.company strong {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:750;max-width:185px}
+.username.soft-line {width:120px}
+.exit {justify-content:center;flex:none;width:40px;height:40px;margin-left:5px;border:1px solid var(--line);padding:0}
+.exit[aria-busy=true]::before {margin:0}
+.hero {display:flex;align-items:center;justify-content:space-between;overflow:hidden;position:relative;min-height:208px;border-radius:26px;padding:34px 4%;margin-bottom:24px;
+ background:linear-gradient(112deg,rgba(156,120,255,.14),rgba(156,120,255,.26) 76%,rgba(91,210,204,.18)),var(--paper)}
+.hero div {width:54%;z-index:1}
+.hero p {max-width:470px;margin-top:12px;font-size:17px;font-weight:550;color:var(--ink);opacity:.8}
+.hero img {position:absolute;width:44%;height:100%;right:3%}
+.panel,.preview-panel,.preview-solution,.session-page,#root>div[role=alert] {border-radius:22px;border:1px solid var(--line);background:var(--paper);padding:28px;box-shadow:0 3px 10px #21213603}
+.empty {min-height:clamp(338px,46vh,475px);display:flex;align-items:center;justify-content:center;text-align:center;flex-direction:column;animation:read-enter .25s ease-out}
+.empty img {width:176px;height:122px;margin-bottom:16px}
+.empty p {margin-top:9px}
+.primary,.detail .MuiButton-root,.session-page .MuiButton-root,.MuiDialog-root .MuiButton-root {justify-content:center;border-radius:12px;background:var(--brand);color:white;min-height:46px;padding:10px 22px;font-size:15px;font-weight:750}
+.primary,.session-page .MuiButton-root {margin-top:22px}
+.primary:hover,.MuiButton-root.MuiButton-contained:hover {background:var(--brand);box-shadow:0 4px 14px #9c78ff55}
+.MuiButton-root.Mui-disabled {opacity:.65}
+.cards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.card {display:flex;flex-direction:column;min-height:306px;padding:24px;gap:10px}
+.card:hover {border-color:var(--brand);box-shadow:0 6px 24px #9c78ff20}
+.company {gap:12px}
+.company>:last-child,.row>:last-child {margin-left:auto}
+.logo {border-radius:12px}
+.logo img {object-fit:contain}
+.tag {font-weight:700;background:var(--tint);border-radius:30px;font-size:13px;padding:6px 13px}
+.card h2,.card p {display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.card h2 {margin-top:9px;font-size:21px;-webkit-line-clamp:2}
+.card p {font-size:15px;-webkit-line-clamp:3;margin-bottom:10px}
+.card footer {margin-top:auto;justify-content:space-between;border-top:1px solid var(--line);padding-top:16px;font-size:14px;color:var(--muted)}
+.session-page,#root>div[role=alert] {margin:12vh auto;width:min(92%,480px);text-align:center;padding:40px 20px}
+.session-page h1 {font-size:24px;margin-top:20px}
+[role=alert] button {font-weight:800;text-decoration:underline}
+.detail {max-width:940px}
+.back {gap:8px;font-size:15px;font-weight:700;color:var(--muted);margin:0 0 20px}
+.detail .panel {margin:16px 0}
+.detail h1 {font-size:clamp(26px,3vw,36px);margin:18px 0}
+.detail h2 {font-size:21px;margin-bottom:14px}
+.detail p {white-space:pre-wrap;line-height:1.75}
+.detail .MuiButton-root {min-width:207px}
+.detail .MuiButton-outlined {background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.row {width:100%;text-align:left;padding:13px 10px;gap:14px;border-radius:12px;font-weight:700}
+.row svg {flex:none}
+.number {height:32px;width:32px}
+.tabs {gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.detail .panel>a:not(.row) {display:inline-flex;font-weight:750;text-decoration:underline;margin-right:22px}
+.MuiDialog-root .MuiDialog-paper {border-radius:22px;margin:12px;width:min(540px,94%)}
+.MuiDialog-root .MuiDialogTitle-root {font-weight:800;padding:24px}
+.MuiDialog-root .MuiDialogContent-root {display:grid;gap:16px;padding:10px 24px 24px;overflow-wrap:anywhere}
+.MuiDialog-root input[type=file] {max-width:100%}
+@media(max-width:1020px) {
+  .cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+  nav a {padding:10px}
+  .top-inner {gap:14px}
+  .brand img {width:125px}
 }
-body {
-  margin: 0;
+@media(max-width:880px) {
+  .top-inner {flex-wrap:wrap;padding:14px 0 10px;gap:12px}
+  nav {order:3;width:100%}
+  nav a {flex:1;justify-content:center}
+  .account {max-width:calc(100% - 140px);gap:8px}
+  .hero {min-height:185px}
+  .hero p {font-size:15px}
+  main {margin-top:20px}
 }
-
-.read-the-docs {
-  color: #888;
+@media(max-width:650px) {
+  .cards {grid-template-columns:minmax(0,1fr)}
+  .hero {padding:22px;min-height:160px;border-radius:20px;margin-bottom:16px}
+  .hero div {width:100%}
+  .hero h1 {width:65%;font-size:25px;min-height:62px;display:flex;align-items:center}
+  .hero p {margin-top:14px;font-size:14px}
+  .hero img {width:45%;height:86px;top:10px;right:-2%}
+  .panel {padding:20px;border-radius:19px}
+  .empty {min-height:310px}
+  .empty img {width:145px;height:100px}
+  .empty p {font-size:14px}
+  .brand img {width:110px}
+  .account {max-width:calc(100% - 123px)}
+  .portrait,.exit {width:34px;height:34px}
+  .username {font-size:13px}
+  nav a,.tabs button {font-size:13px;padding:10px 5px;gap:6px}
+  nav a svg {width:16px}
+  .row {gap:8px;padding:12px 2px;font-size:14px}
 }
-
-/* h1 header with bold text */
-h1 {
-  font-weight: bold;
-}
-
-/* h2 header with bold text */
-h2 {
-  font-weight: bold;
-}
-
-.loading-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(255, 255, 255);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 9999;
-}
-
-.loading-overlay img {
-  width: 50px;
-  height: 50px;
-}
-
-
-.session-page, .empty-projects {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  text-align: center;
-  padding: 24px;
-  min-height: 45vh;
-  font: 14px/1.45 system-ui, sans-serif;
-  color: #292637;
-}
-.session-page { min-height: calc(100dvh - 48px) }
-.session-page img { object-fit: contain }
-.session-page h1, .empty-projects h1 { font-size: 22px; font-weight: 600 }
-.session-header {
-  background: #f5f5f5;
-  height: 70px;
-  padding-inline: 5px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20px;
-}
-.session-header img { object-fit: contain }
-.session-header .soft-line { width: 60px; height: 60px; border-radius: 50%; margin-right: 112px }
-@media (max-width: 899px) {
-  .session-header { height: 60px; padding-bottom: 56px }
-  .session-header .soft-line { width: 44px; height: 44px }
-}
+@media(max-width:435px) {nav a svg {display:none}}
+.file {position:relative;display:flex;align-items:center;gap:12px;cursor:pointer;font-size:14px;min-width:0}
+.file b {background:var(--tint);padding:10px 12px;border-radius:10px;flex:none}
+.file:focus-within {outline:2px solid var(--brand)}
+.file input {position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.MuiDialogContent-root>* {min-width:0}
+.tag {white-space:nowrap}

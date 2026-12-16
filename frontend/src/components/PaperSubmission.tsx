@@ -1,64 +1,35 @@
-import { mediaPath } from '../http';
-import { Avatar, Chip, Paper, Switch, Typography } from '@mui/material'
+import { Snackbar, Switch } from '@mui/material'
 import { SubmissionItem } from '../models/types'
 import { useState } from 'react'
 import ApiService from '../services/ApiService'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import FeedbackDialog from './FeedbackDialog'
 
-function PaperSubmission({ value, onChange, externalSubmission }: { value: SubmissionItem, onChange: (value: SubmissionItem) => void, externalSubmission?: boolean }) {
-    const [is_visible, setIsVisible] = useState<boolean>(value.is_visible)
-    const [feedbackOpen, setFeedbackOpen] = useState<boolean>(false)
-    const navigator = useNavigate();
-
-    const changeVisibility = async (_: React.ChangeEvent<HTMLInputElement>) => {
+export default function PaperSubmission({value, onChange, externalSubmission}: {
+    value: SubmissionItem, onChange: (value: SubmissionItem) => void, externalSubmission?: boolean
+}) {
+    const [open, setOpen] = useState(false)
+    const [busy, setBusy] = useState(false)
+    const [failed, setFailed] = useState(false)
+    const { search } = useLocation()
+    async function change() {
+        if (busy) return
+        setBusy(true)
         try {
-            if (is_visible) {
-                const resp = await ApiService.postSubmissionClose(value.id)
-                console.log(resp)
-                setIsVisible(false)
-                onChange({ ...value, is_visible: false })
-
-            } else {
-                const resp = await ApiService.postSubmissionOpen(value.id)
-                console.log(resp)
-                setIsVisible(true);
-                onChange({ ...value, is_visible: true })
-
-            }
-        } catch (error) {
-            console.error(error);
-        }
+            await (value.is_visible ? ApiService.postSubmissionClose : ApiService.postSubmissionOpen)(value.id)
+            onChange({...value, is_visible: !value.is_visible})
+        } catch { setFailed(true) }
+        finally { setBusy(false) }
     }
-    return (
-        <>
-            <FeedbackDialog submission={value} open={feedbackOpen} onClose={() => { setFeedbackOpen(false) }} submissionId={value.id} />
-            <Paper
-                onClick={() => {
-                    if (externalSubmission) {
-                        setFeedbackOpen(true)
-                        return;
-                    }
-                    return navigator(String(value.id));
-                }}
-                sx={{ cursor: 'pointer', p: 1, mb: 1, display: 'flex', alignItems: 'center', gap: 1, backgroundColor: 'primary.light' }}
-                elevation={0}
-            >
-                {externalSubmission ?
-                    <>
-                        <Avatar src={mediaPath(value.user.photo_fase)} />
-                        <Typography>{value.user.first_name} {value.user.last_name}</Typography>
-                    </>
-                    :
-                    <>
-                        <Chip label={value.avg_grade} color="primary" />
-                        <Switch checked={is_visible} onClick={(event) => { event.stopPropagation() }} onChange={changeVisibility} />
-                    </>
-                }
-                <Typography>{value.name}</Typography>
-            </Paper>
-        </>
-    )
+    if (externalSubmission) return <>
+        <button className="row" onClick={() => setOpen(true)}>{value.name}<small>{value.user.first_name} {value.user.last_name} ↗</small></button>
+        {open && <FeedbackDialog submission={value} open onClose={() => setOpen(false)} submissionId={value.id} />}
+    </>
+    return <div style={{display:'flex', alignItems:'center',flexWrap:'wrap'}}>
+        <Link className="row" style={{flex:'1 1 190px'}} to={String(value.id)+search}>
+            {value.name}<span className="tag">{Number(value.avg_grade) ? '★ '+Number(value.avg_grade).toFixed(1) : 'Без оценки'}</span>
+        </Link>
+        <label><Switch checked={value.is_visible} disabled={busy} onChange={change} />Открыто для проверки</label>
+        <Snackbar open={failed} onClose={() => setFailed(false)} autoHideDuration={3000} message="Не удалось изменить видимость решения" />
+    </div>
 }
-
-export default PaperSubmission

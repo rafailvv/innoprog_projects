@@ -1,72 +1,56 @@
-import { mediaPath } from '../http';
-import { useContext, useState } from 'react';
-import { Context } from '../main';
-import { observer } from 'mobx-react-lite';
-import { Button, Avatar, Typography, Tabs, Tab, AppBar, Toolbar, Box, Snackbar } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
-import logo from '../assets/logo_innoprog_projects.svg';
+import { useContext, useState } from 'react'
+import { Context } from '../main'
+import { observer } from 'mobx-react-lite'
+import { Snackbar } from '@mui/material'
+import { Link, useLocation } from 'react-router-dom'
+import logo from '../assets/logo_innoprog_projects.svg'
+import { mediaPath } from '../http'
 
-function Header({ changeProjectsTab, disabledTabs }: { changeProjectsTab?: (tab: number) => void, disabledTabs?: boolean }) {
-    const { store } = useContext(Context);
-    const navigator = useNavigate();
-    const { profile, restoring, isAuth } = store;
-    const [activeTab, setActiveTab] = useState(0);
-    return (
-        <AppBar position="static" color="default" sx={{ m: 0 }} style={{
-            // display: 'flex',
-            // alignItems: 'center',
-            // justifyContent: 'space-between',
-            // padding: '10px',
-            marginBottom: '20px',
-            // marginTop: '20px',
-        }}>
-            <Toolbar sx={{ p: '5px', flexWrap: 'wrap', gap: 1, minWidth: 0 }}>
-                <Button onClick={() => navigator('/projects')} sx={{flexShrink:0,p:0}}>
-                    <img src={logo} alt="Logo" style={{ height: '50px', width: '140px', objectFit: 'contain' }} />
-                </Button>
-                <Box visibility={store.isAuth ? 'visible' : 'hidden'} sx={{ display:isAuth || restoring ? 'block' : 'none', flexGrow: 1, minWidth:0, order:{xs:3,md:0}, width:{xs:'100%',md:'auto'} }}>
-                    <Tabs
-                        value={activeTab}
-                        aria-label="project tabs"
-                        variant="scrollable"
-                        scrollButtons="auto"
-                        onChange={(_, newValue) => {
-                            setActiveTab(newValue);
-                            changeProjectsTab ? changeProjectsTab(newValue) : navigator('/projects');
-                        }}
-                    >
-                        <Tab label="Каталог" disabled={disabledTabs} />
-                        <Tab label="В процессе" disabled={disabledTabs} />
-                        <Tab label="Завершённые" disabled={disabledTabs} />
-                    </Tabs>
-                </Box>
-                {!profile ? (
-                    <Box aria-hidden="true" className="soft-line" sx={{width: 78, height: 20, ml: 'auto', display: {xs: 'none', sm: 'block'}}} />
-                ) : (
-                    <Typography sx={{ ml: 'auto', maxWidth: '25vw', display: {xs: 'none', sm: 'block'} }} noWrap variant="h6">
-                        {profile.first_name || profile.username}
-                    </Typography>
-                )}
-                <Box sx={{ flexGrow: 0, ml: {xs: 'auto', sm: 0} }}>
-                    <Avatar
-                        alt={store.isAuth ? profile?.first_name : "Programmer"}
-                        src={mediaPath(profile?.photo_fase)}
-                        sx={{width:{xs:44,sm:60},height:{xs:44,sm:60},borderRadius:'50%',border:'1px solid',flexShrink:0}}
-                    />
-                </Box>
-                <Button aria-busy={store.signingOut} disabled={!profile || store.signingOut}
-                    sx={{width: 104, visibility: profile ? 'visible' : 'hidden'}}
-                    onClick={() => store.logout()}>
-                    {store.signingOut ? 'Выход…' : 'Выйти'}
-                </Button>
-                <Snackbar open={store.logoutFailed} message="Не удалось выйти. Попробуйте ещё раз." />
-            </Toolbar>
+export const sections = [
+    { label: 'Каталог', to: '/projects', icon: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z' },
+    { label: 'В процессе', to: '/projects?tab=active', icon: 'M12 3a9 9 0 1 1-9 9 M3.6 8.5l.5-1 M6.6 4.8l1-.6 M12 7v5l3 2' },
+    { label: 'Завершённые', to: '/projects?tab=done', icon: 'M21 12a9 9 0 1 1-9-9q3 0 5 1.5 M8 11l4 4 9-10' },
+]
 
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-
-            </div>
-        </AppBar>
-    );
+export function sectionOf(search: string) {
+    const tab = new URLSearchParams(search).get('tab')
+    return tab === 'active' ? 1 : tab === 'done' ? 2 : 0
 }
 
-export default observer(Header);
+export function Icon({ path }: { path: string }) {
+    return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.85" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={path}/></svg>
+}
+
+function Header() {
+    const { store } = useContext(Context)
+    const { profile, portrait } = store
+    const [broken, setBroken] = useState('')
+    const location = useLocation()
+    const active = sectionOf(location.search)
+    const name = portrait?.name || (profile?.first_name !== 'Участник' && profile?.first_name) || 'Мой профиль'
+    const photo = portrait?.photo || mediaPath(profile?.photo_fase)
+    const initials = name.split(' ').slice(0, 2).map(part => part[0]).join('').toUpperCase()
+    return <header className="top"><div className="top-inner">
+        <Link to="/projects" className="brand"><img src={logo} alt="INNOPROG Projects" /></Link>
+        <nav aria-label="Разделы проектов">{sections.map(({label, icon, to}, index) =>
+            <Link key={to} to={to} aria-current={index === active ? 'page' : undefined}>
+                <Icon path={icon}/>{label}
+            </Link>)}</nav>
+        <div className="account">
+            {profile && portrait !== undefined ? <>
+                <span className="portrait" aria-hidden="true">{photo && photo !== broken
+                    ? <img src={photo} alt="" referrerPolicy="no-referrer" onError={() => setBroken(photo)} />
+                    : name === 'Мой профиль' ? <Icon path="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/> : initials}</span>
+                <span className="username" title={name}>{name}</span>
+            </> : <><span className="portrait soft-line"/><span className="username soft-line"/></>}
+            <button type="button" className="exit" title="Выйти" aria-label="Выйти" disabled={!profile || store.signingOut}
+                aria-busy={store.signingOut} onClick={() => store.logout()}>
+                {!store.signingOut && <Icon path="M10 4H4v16h6 M9 12h12 M16 7l5 5-5 5"/>}
+            </button>
+        </div>
+        <Snackbar open={store.logoutFailed} message="Не удалось выйти. Попробуйте ещё раз." />
+    </div></header>
+}
+
+export default observer(Header)

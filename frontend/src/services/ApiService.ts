@@ -75,7 +75,7 @@ export default class ApiService {
         return $api.post(`/project/execution/${id}/`)
     }
     static async deleteProjectExecution(id: number): Promise<AxiosResponse<ProjectItem>> {
-        return $api.post(`/project/execution/${id}/`)
+        return $api.delete(`/project/execution/${id}/`)
     }
     static async postSubmissionOpen(id: number): Promise<AxiosResponse<SubmissionItem>> {
         return $api.post(`/submission/open/${id}/`)

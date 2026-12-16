@@ -1,12 +1,13 @@
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import '@fontsource-variable/manrope'
 import './App.css'
-import { lazy, Suspense, useContext, useState } from 'react'
+import { lazy, Suspense, useContext } from 'react'
 import { Context } from './main'
 import { observer } from 'mobx-react-lite'
 import { idFailed, idStart, signedOut } from './http'
 import logo from './assets/logo_innoprog_projects.svg'
-import AllProjects from './pages/AllProjects'
-import { Button, createTheme, ThemeProvider } from '@mui/material'
+import AllProjects, { Banner } from './pages/AllProjects'
+import { Button, useMediaQuery, createTheme, ThemeProvider } from '@mui/material'
 import PageSkeleton from './components/PageSkeleton'
 import Header from './components/Header'
 
@@ -14,83 +15,27 @@ const Project = lazy(() => import('./pages/Project'))
 const CheckPoint = lazy(() => import('./pages/CheckPoint'))
 const Submission = lazy(() => import('./pages/Submission'))
 
-const theme = createTheme({
+const makeTheme = (dark: boolean) => createTheme({
+    typography: { fontFamily: '"Manrope Variable", system-ui, sans-serif', button: {textTransform:'none', fontWeight:750} },
+    shape: {borderRadius: 12},
     palette: {
-        primary: {
-            main: '#9c78ff',
-            contrastText: '#ffffff',
-            light: '#EDE1FF'
-        },
+        primary: {main:'#9c78ff', contrastText:'#ffffff', light:'rgba(156,120,255,.1)'},
+        mode: dark ? 'dark' : 'light',
+        text: {primary:dark?'#f5f5fc':'#212136',secondary:dark?'#b7bbce':'#65697e'},
+        background: {paper:dark?'#1e202d':'#fff',default:dark?'#14151e':'#f6f7fb'},
     },
     components: {
-        MuiButton: {
-            styleOverrides: {
-                contained: {
-                    borderRadius: 8
-                },
-                outlined: {
-                    borderRadius: 8
-                }
-            }
-        },
-        MuiDialog: {
-            styleOverrides: {
-                paper: {
-                    borderRadius: 10
-                }
-            }
-        },
-        MuiTextField: {
-            styleOverrides: {
-                root: {
-                    backgroundColor: '#EDE1FF',
-                    marginBottom: '4px',
-                    [`& fieldset`]: {
-                        borderRadius: 8,
-                    },
-                }
-            }
-        },
-        MuiDialogTitle: {
-            styleOverrides: {
-                root: {
-                    fontWeight: 'bold',
-                }
-            }
-        }
-    }
+        MuiButton: {defaultProps: {disableElevation:true}},
+        MuiPaper: {defaultProps:{elevation:0}},
+        MuiDialog: {defaultProps:{fullWidth:true,maxWidth:'sm'}},
+    },
 });
 
+const themes = { dark: makeTheme(true), light: makeTheme(false) }
 function App() {
+    const theme = themes[useMediaQuery('(prefers-color-scheme: dark)') ? 'dark' : 'light']
     const { store } = useContext(Context)
     const loggedOut = location.pathname === signedOut || store.signingOut && !store.profile
-    const routers = [
-        {
-            path: "/",
-            element: <Navigate to="/projects" />
-        },
-        {
-            path: "/projects",
-            element: <AllProjects />
-        },
-        {
-            path: "/projects/:projectId",
-            element: <Suspense fallback={<><Header /><PageSkeleton kind="detail" /></>}><Project /></Suspense>
-        },
-        {
-            path: "/projects/:projectId/:checkPointId",
-            element: <Suspense fallback={<><Header /><PageSkeleton kind="checkpoint" /></>}><CheckPoint /></Suspense>
-        },
-        {
-            path: "/projects/:projectId/:checkPointId/:submissionId",
-            element: <Suspense fallback={<><Header /><PageSkeleton kind="comments" /></>}><Submission /></Suspense>
-        },
-        {
-            path: "*",
-            element: <Navigate to="/projects" />
-        }
-    ]
-    const [router] = useState(() => createBrowserRouter(routers))
     return (
         <ThemeProvider theme={theme}>
             {loggedOut || idFailed || (!store.restoring && !store.isAuth) ? (
@@ -104,15 +49,25 @@ function App() {
                         <Button variant="contained" onClick={() => store.checkAuth()}>Повторить</Button>
                     </>}
                 </main>
-            ) : !store.isAuth ? <>
-                <div aria-hidden="true" className="session-header">
-                    <img width="140" height="50" src={logo} alt="" />
-                    <span className="soft-line" />
-                </div>
-                <PageSkeleton kind={location.pathname.startsWith('/projects/') ? 'detail' : 'list'} label="Проверяем вход" />
-            </> : <RouterProvider router={router} />}
+            ) : <BrowserRouter><Header />
+                <Suspense fallback={<Pending />}>
+                    {store.isAuth ? <Routes>
+                        <Route path="/projects" element={<AllProjects />} />
+                        <Route path="/projects/:projectId" element={<Project />} />
+                        <Route path="/projects/:projectId/:checkPointId" element={<CheckPoint />} />
+                        <Route path="/projects/:projectId/:checkPointId/:submissionId" element={<Submission />} />
+                        <Route path="*" element={<Navigate to="/projects" replace />} />
+                    </Routes> : <Pending />}
+                </Suspense>
+            </BrowserRouter>}
         </ThemeProvider>
     )
 }
 
-export default observer(App);
+function Pending() {
+    const depth = useLocation().pathname.split('/').filter(Boolean).length
+    return depth > 1 ? <PageSkeleton kind={depth === 2 ? 'detail' : depth === 3 ? 'checkpoint' : 'comments'} /> :
+        <main><Banner /><PageSkeleton /></main>
+}
+
+export default observer(App)

@@ -6,6 +6,39 @@ import ApiService from '../services/ApiService';
 
 export default class Store {
     profile?: UserItem;
+    portrait?: { name: string; photo: string } | null;
+    private lookup?: AbortController;
+
+    async refreshPortrait() {
+        const key = this.profile?.profile_key;
+        this.lookup?.abort();
+        if (!key) { this.portrait = null; return; }
+        const controller = new AbortController();
+        this.lookup = controller;
+        const timer = setTimeout(() => controller.abort(), 4500);
+        let next = null;
+        try {
+            const response = await fetch('https://api.innoprog.ru/platform/session/id/account-preview', {
+                method: 'POST', credentials: 'include', cache: 'no-store', signal: controller.signal,
+            });
+            const data = response.status === 200 ? await response.json() : null;
+            // Another tab can switch the platform session while this tab is open.
+            if (data?.profile_key !== key) return;
+            const name = [data.first_name, data.last_name].filter(Boolean).join(' ').trim();
+            const url = new URL(data.avatar_url || '/', 'https://api.innoprog.ru');
+            const photo = ['https://api.innoprog.ru', 'https://bot.innoprog.ru'].includes(url.origin)
+                && url.pathname.startsWith('/image/') ? url.href : '';
+            next = { name, photo };
+        } catch {
+            // Profile presentation must never block the catalog.
+        } finally {
+            clearTimeout(timer);
+            if (this.lookup === controller && this.profile?.profile_key === key) {
+                const value = next;
+                runInAction(() => { this.portrait = value; });
+            }
+        }
+    }
     restoring = true;
     signingOut = false;
     logoutFailed = false;
@@ -34,6 +67,7 @@ export default class Store {
                     return;
                 }
                 this.profile = data;
+                void this.refreshPortrait();
                 this.restoring = false;
                 this.checking = false;
             });

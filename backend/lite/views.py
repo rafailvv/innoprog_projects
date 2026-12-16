@@ -1,3 +1,5 @@
+import hashlib
+
 from django.db import IntegrityError, transaction
 from django.db.models import Avg, Count, Exists, OuterRef, Q
 from django.http import FileResponse, Http404, HttpResponse
@@ -17,7 +19,10 @@ from .serializers import (CheckpointSerializer, CompanySerializer, FeedbackSeria
 @ensure_csrf_cookie
 @api_view(['GET'])
 def profile(request):
-    return Response(ProfileSerializer(request.user).data)
+    data = ProfileSerializer(request.user).data
+    # Compare with the confirmed Platform account without exposing its numeric ID.
+    data['profile_key'] = hashlib.sha256(f'projects:{request.user.platform_sub}'.encode()).hexdigest()
+    return Response(data)
 
 
 @require_POST
@@ -57,7 +62,10 @@ def catalog(request, category):
 
 @api_view(['GET'])
 def project(request, id):
-    return Response(ProjectSerializer(get_object_or_404(Project, pk=id)).data)
+    item = get_object_or_404(Project.objects.select_related('company'), pk=id)
+    data = ProjectSerializer(item).data
+    data['in_progress'] = request.user.projects.filter(pk=id).exists()
+    return Response(data)
 
 
 @api_view(['POST', 'DELETE'])

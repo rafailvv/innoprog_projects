@@ -39,37 +39,8 @@ button[aria-busy="true"]::before {
 @media (prefers-reduced-motion: reduce) {
   .soft-line, .read-progress, .loaded-image, button[aria-busy="true"]::before { animation: none }
 }
-.project-preview {
-  width: 250px;
-  height: 350px;
-  box-sizing: content-box;
-  display: grid;
-  grid-template-rows: 48px 214px 42px 46px;
-  border: 1px solid #e7e8ee;
-  border-radius: 12px;
-}
-.preview-center, .preview-row, .preview-back { display: flex; align-items: center; gap: 8px }
-.preview-center { justify-content: center }
-.project-preview > div + div { border-top: 1px solid #eff0f3 }
-.preview-description { display: grid; padding: 18px 24px; gap: 7px }
-.preview-description > span:nth-child(5) { margin-top: 8px }
-.preview-back { height: 37px; padding-left: 8px }
-.preview-title { min-height: 50px }
-.preview-title > span:nth-child(4), .preview-user > span:last-child { margin-left: auto }
-.preview-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin: 16px }
-.preview-panel, .preview-solution {
-  margin-bottom: 16px;
-  border-radius: 16px;
-  box-shadow: 0 1px 5px #24263922;
-}
-.preview-panel { display: grid; gap: 12px; padding: 20px 16px }
-.preview-stage { padding-left: 16px; height: 36px; gap: 36px }
-.preview-solution { padding: 11px 8px; border-radius: 4px }
-.preview-user > div { display: grid; gap: 7px; min-width: 0 }
-@media (max-width: 600px) {
-  .preview-actions { gap: 12px }
-  .preview-title > span:nth-child(3), .preview-title > span:nth-child(4) { display: none }
-}
+.pending {width:var(--width);margin:32px auto}
+@media(max-width:880px){.pending{margin-top:20px}}
 .feedback-vote span { font-size: 15px; min-width: 2ch; font-variant-numeric: tabular-nums }
 @keyframes vote-in { 50% { transform: scale(1.16) } }
 @media (prefers-reduced-motion: no-preference) {

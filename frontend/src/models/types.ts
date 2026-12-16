@@ -1,4 +1,5 @@
 export interface ProjectItem {
+    in_progress?: boolean
     id: number
     name: string
     description: string
@@ -31,7 +32,7 @@ export interface CheckPointItem {
     description: string
     points: number
     project: number
-    is_done: string
+    is_done: boolean
 }
 
 export interface SubmissionItem {
@@ -64,6 +65,7 @@ export interface FeedbackRequest {
 }
 
 export interface UserItem {
+    profile_key?: string
     id: number
     username: string
     email: string

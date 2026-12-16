@@ -1,4 +1,4 @@
-import { Container, Grid, Typography } from '@mui/material';
+
 import LoadProgress from './LoadProgress';
 import './PageSkeleton.css';
 
@@ -9,72 +9,39 @@ function Bone({w, h = 14, round = false}: {w: number | string; h?: number; round
 }
 
 function Catalog() {
-    return <>
-        <Typography variant="h4" gutterBottom />
-        <Grid container spacing={2} sx={{justifyContent: 'center'}}>
-            {Array.from({length: 8}, (_, i) =>
-                <Grid item xs="auto" key={i}>
-                    <div className="project-preview">
-                        <div className="preview-center"><Bone w={i % 2 ? '68%' : '84%'} h={21} /></div>
-                        <div className="preview-description">
-                            <Bone w={85} h={16} />
-                            <Bone w="100%" /><Bone w="96%" /><Bone w={i % 2 ? '52%' : '74%'} />
-                            <Bone w={110} h={16} />
-                            <div className="preview-center"><Bone w={110} h={36} /></div>
-                        </div>
-                        <div className="preview-center">
-                            {[50, 74, 50].map((w, index) => <Bone key={index} w={w} h={24} round />)}
-                        </div>
-                        <div className="preview-center"><Bone w={122} /></div>
-                    </div>
-                </Grid>
-            )}
-        </Grid>
-    </>;
+    return <div className="cards">
+        {[0,1,2].map(i => <div key={i} className="panel card">
+            <div className="company"><Bone w={40} h={40} /><Bone w="35%" /><Bone w={70} h={28} round /></div>
+            <h2><Bone w="74%" h={23} /></h2>
+            <Bone w="100%" /><Bone w="90%" /><Bone w="55%" />
+            <footer><Bone w={115} /><Bone w={20} h={19} /></footer>
+        </div>)}
+    </div>
 }
 
-function Details({checkpoint}: {checkpoint: boolean}) {
-    const actions = <div className="preview-actions"><Bone w="100%" h={37} /><Bone w="100%" h={37} /></div>;
-    return <Container>
-        <div className="preview-back"><Bone w={108} /></div>
-        <div className="preview-row preview-title">
-            <Bone w={24} h={24} round /><Bone w="38%" h={32} />
-            {!checkpoint && <><Bone w={70} h={32} round /><Bone w="14%" h={44} /></>}
+function Details({kind}: Props) {
+    return <div className="detail pending">
+        <div className="back"><Bone w={115} h={20} /></div>
+        <div className="panel">
+            {kind === 'detail' ? <div className="company"><Bone w={40} h={40} /><Bone w="34%" /><Bone w={80} h={30} round /></div> :
+                <Bone w={105} h={26} round />}
+            <div style={{margin:'18px 0'}}><Bone w="62%" h={42} /></div>
+            {kind === 'detail' ? <Bone w={207} h={46} /> : <Bone w="74%" h={22} />}
         </div>
-        {!checkpoint && actions}
-        <div className="preview-panel"><Bone w={128} h={23} /><Bone w="82%" h={18} /></div>
-        {checkpoint ? <>{actions}<Solutions /></> : <>
-            <div className="preview-panel">
-                <Bone w={146} h={23} />
-                {[34, 46, 31].map(w => <div key={w} className="preview-row preview-stage">
-                    <Bone w={20} h={20} round /><Bone w={w + '%'} h={16} />
-                </div>)}
-            </div>
-            <div className="preview-panel"><Bone w={115} h={23} /><Bone w="64%" h={18} /></div>
-        </>}
-    </Container>;
+        <div className="panel">
+            {kind === 'checkpoint' ? <div className="tabs"><Bone w={100} h={42} /><Bone w={140} h={42} /></div> :
+                <h2><Bone w={135} h={25} /></h2>}
+            {kind === 'detail' ? <><Bone w="95%" /><br/><Bone w="74%" /></> : <Solutions />}
+        </div>
+        {kind === 'detail' && <div className="panel">
+            <h2><Bone w={156} h={25} /></h2>
+            {[41,69,55].map(w => <div key={w} className="row"><Bone w={32} h={32} round /><Bone w={w+'%'} /></div>)}
+        </div>}
+    </div>
 }
 
 function Solutions() {
-    return <div className="preview-row preview-solution">
-        <Bone w={34} h={32} round /><Bone w={40} h={19} round /><Bone w="32%" h={16} />
-    </div>;
-}
-
-function Comment() {
-    return <div className="preview-panel">
-        <div className="preview-row preview-user">
-            <Bone w={50} h={50} round />
-            <div><Bone w={112} h={23} /><Bone w={144} /></div>
-            <Bone w={58} h={62} />
-        </div>
-        <Bone w={164} h={22} />
-        <Bone w="67%" h={18} />
-        <Bone w={160} />
-        <div className="preview-row">
-            <Bone w={48} h={26} round /><Bone w={48} h={26} round />
-        </div>
-    </div>;
+    return <div className="row"><Bone w="40%" h={20} /><Bone w={90} h={30} round /></div>
 }
 
 export default function PageSkeleton({label = 'Загрузка…', kind = 'list'}: Props) {
@@ -82,9 +49,8 @@ export default function PageSkeleton({label = 'Загрузка…', kind = 'lis
         <LoadProgress />
         <div aria-hidden="true">
             {kind === 'list' ? <Catalog /> :
-                kind === 'comments' ? <Comment /> :
                 kind === 'solutions' ? <Solutions /> :
-                <Details checkpoint={kind === 'checkpoint'} />}
+                <Details kind={kind} />}
         </div>
     </div>;
 }

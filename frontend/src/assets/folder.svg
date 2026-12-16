@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 138" fill="none">
+ <defs>
+  <linearGradient id="front" x2=".35" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#9c78ff" stop-opacity=".85"/></linearGradient>
+  <linearGradient id="page" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#eeedf7"/></linearGradient>
+ </defs>
+ <ellipse cx="100" cy="121" rx="69" ry="6" fill="#9c78ff" opacity=".14"/>
+ <g transform="rotate(-5 100 75)">
+  <path d="M45 106V44q0-9 10-9h24l12 11h49q9 0 9 10v51q0 10-10 10H55q-10 0-10-11" fill="#9c78ff"/>
+  <rect x="59" y="37" width="77" height="66" rx="7" transform="rotate(-8 59 37)" fill="#81e1cd"/>
+  <g transform="rotate(10 104 64)">
+   <rect x="68" y="20" width="72" height="80" rx="7" fill="url(#page)" stroke="#d8d6e5"/>
+   <path d="M81 35h23m-23 10h43m-43 10h32" stroke="#9c78ff" stroke-opacity=".55" stroke-linecap="round" stroke-width="4"/>
+  </g>
+  <path d="M45 106l9-35q2-9 11-9h88q8 0 6 9l-10 37q-2 9-11 9H54q-11 0-9-11Z" fill="url(#front)" stroke="#9c78ff" stroke-width="1.5"/>
+  <path d="m94 83-8 7 6 6m18-13 6 7-8 6m-5-16-5 19" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+ </g>
+ <path d="M29 51q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11m139-28q1 13 13 14-12 1-13 14-1-13-13-14 12-1 13-14" fill="#9c78ff"/>
+ <circle cx="174" cy="90" r="4" fill="#59d3ba"/><circle cx="49" cy="25" r="3" fill="#9c78ff"/>
+</svg>
