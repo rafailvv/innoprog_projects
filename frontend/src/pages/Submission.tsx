@@ -49,7 +49,7 @@ function Submission() {
             {/^https?:\/\//i.test(submission.github) && <a href={submission.github} target="_blank" rel="noreferrer">Открыть код ↗</a>}
         </section>
         <h2>Комментарии</h2>
-        {!feedbacks.length && <p className="panel">Комментарии появятся после проверки решения.</p>}
+        {!feedbacks.length && <p className="panel">Комментарии появятся после проверки решения</p>}
         {feedbacks.map(value => <Feedback key={value.id} feedback={value} />)}
     </main></>
 }

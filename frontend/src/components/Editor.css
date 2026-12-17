@@ -7,21 +7,17 @@
 .editor fieldset {margin:0;border:none;padding:20px;overflow:auto;overscroll-behavior:contain;scroll-padding-block:12px;flex:1;min-height:0;overflow-wrap:anywhere}
 .editor fieldset>* {flex:none}
 .editor label {font-weight:750;font-size:14px;gap:6px}
-.editor input,.editor select,.editor textarea,.upload span {font:500 16px/1.45 'Manrope Variable',sans-serif;padding:11px 12px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;width:100%;min-width:0;min-height:48px}
+.editor input,.editor select,.editor textarea {font:500 16px/1.45 'Manrope Variable',sans-serif;padding:11px 12px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;width:100%;min-width:0;min-height:48px}
 .editor textarea {resize:vertical;min-height:92px}
 .editor input:focus,.editor select:focus,.editor textarea:focus {outline:2px solid var(--brand);outline-offset:0}
 .editor button:disabled {opacity:.5}
 .editor button:not(.accent):enabled:hover {background:var(--tint)}
 .company-pick {display:grid;grid-template-columns:1fr 48px;align-items:end;gap:8px}
 .company-pick button {height:48px;padding:0;background:var(--tint)}
-.stage,.upload {padding:14px;background:var(--base);border-radius:18px}
+.stage {padding:14px;background:var(--base);border-radius:18px}
 .stage {gap:10px;padding-top:6px}
 .stage .actions {gap:0}
 .stage strong {margin-right:auto}
-.upload label {position:relative;cursor:pointer}
-.upload input {position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}
-.upload:focus-within span {border-color:var(--brand)}
-.upload a,.upload button {display:inline-flex;align-items:center;font-size:14px;min-height:44px;margin-right:12px;text-decoration:underline}
 .edit-footer {padding:14px 20px;border-top:1px solid var(--line)}
 .edit-footer>* {flex:1}
 .edit-error {padding:10px 20px;background:var(--tint);font-size:14px;font-weight:700;overflow:auto;max-height:20dvh}
@@ -35,3 +31,38 @@
 }
 
 @media(max-width:650px){.editor.MuiDialog-root .MuiDialog-container {align-items:flex-start}}
+.editor .MuiDialogTitle-root>span {flex:1}
+.editor .MuiDialogTitle-root button {flex:none}
+.editor fieldset.company-form {padding-top:0}
+.company-form>p {font-size:15px;line-height:1.45}
+.upload {min-width:0}
+.drop-area {
+ display:flex;align-items:center;text-align:left;width:100%;gap:16px;padding:14px;
+ background:var(--base);border:1px dashed var(--muted);border-radius:18px
+}
+.drop-area>* {pointer-events:none}
+.editor .drop-area:is(:hover,[data-drag=true],:focus-visible) {background:var(--tint);border-color:var(--brand)}
+.preview {flex:none;display:grid;place-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;width:80px;height:80px;overflow:hidden;color:var(--brand)}
+.preview img {width:100%;height:100%;min-height:0;min-width:0;object-fit:contain}
+.logo-preview img {padding:6px}
+.cover-preview {width:130px}
+.file-preview {width:56px;height:56px}
+.upload-copy {display:grid;gap:3px;flex:1;color:var(--muted);font-size:13px}
+.upload-copy strong {font-size:16px;color:var(--ink)}
+.upload-action {font-size:14px;font-weight:750;background:var(--paper);border:1px solid var(--line);padding:10px 14px;border-radius:12px}
+.upload-tools {display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted);padding:0 6px}
+.upload-tools button,.upload-tools a {display:flex;align-items:center;min-height:40px;padding:0 4px;font-weight:700;border-radius:8px}
+.upload-tools button {flex:none}
+.upload-tools a:hover {text-decoration:underline}
+.upload [role=alert] {display:block;padding:8px 0;font-size:14px;font-weight:700}
+@media (max-width:560px) {
+ .drop-area {display:grid;grid-template-columns:68px 1fr;gap:6px 12px;padding:12px}
+ .preview {grid-row:span 2;width:68px;height:68px}
+ .drag-hint {display:none}
+ .upload-action {justify-self:start;background:none;padding:0;border:0;text-decoration:underline}
+ .upload-copy strong {font-size:14px}
+ .company-form>p {font-size:14px}
+ .upload-tools {padding:0;gap:6px;font-size:12px}
+}
+.editor .company-form>label:last-child {flex:1 0 auto}
+.company-form textarea {flex:1;min-height:132px}

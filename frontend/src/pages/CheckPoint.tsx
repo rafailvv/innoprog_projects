@@ -92,7 +92,7 @@ function CheckPoint() {
                 <button key={title} aria-pressed={i === solutionsToggle} onClick={() => setSolutionsToggle(i)}>{title}</button>)}</div>
             {submissionsFailed ? <div role="alert">Не удалось загрузить решения. <button onClick={() => setVersion(v => v+1)}>Повторить</button></div> :
                 !visible ? <PageSkeleton kind="solutions" /> : <>
-                    {!visible.length && <p>{solutionsToggle ? 'Публичных решений пока нет.' : 'Добавьте файл или ссылку на код для проверки.'}</p>}
+                    {!visible.length && <p>{solutionsToggle ? 'Публичных решений пока нет' : 'Добавьте файл или ссылку на код для проверки'}</p>}
                     {visible.map(value => <PaperSubmission key={value.id} value={value} externalSubmission={solutionsToggle === 1}
                         onChange={updated => setUserSubmissions(items => items?.map(item => item.id === updated.id ? updated : item))} />)}
                     {project.status === 'published' && !solutionsToggle && !hasOpen && <Button sx={{mt:2}} variant="contained" onClick={() => setSubmissionDialogOpen(true)}>Добавить решение</Button>}

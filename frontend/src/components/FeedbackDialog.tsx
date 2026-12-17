@@ -38,7 +38,7 @@ export default function FeedbackDialog({onClose,open,submissionId,submission}: {
             <strong>Оценка решения</strong>
             <Rating name="grade" value={grade} onChange={(_,v) => v && setGrade(v)} getLabelText={n => 'Оценка '+n} />
             <TextField required value={comment} label="Комментарий" multiline rows={4} onChange={e => setComment(e.target.value)} />
-            {failed && <p role="alert" ref={failure} tabIndex={-1}>Не удалось сохранить оценку. Проверьте права на проверку решения.</p>}
+            {failed && <p role="alert" ref={failure} tabIndex={-1}>Не удалось сохранить оценку. Проверьте права на проверку решения</p>}
             <Button disabled={sending || !comment.trim()} aria-busy={sending} variant="contained" onClick={send}>{sending ? 'Отправляем…' : 'Отправить'}</Button>
         </DialogContent>
     </Dialog>

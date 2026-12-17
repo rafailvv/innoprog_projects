@@ -1,34 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircularProgress, Dialog, DialogTitle } from '@mui/material'
 import { isAxiosError } from 'axios'
-import api, { mediaPath } from '../http'
+import api from '../http'
+import Attachment, { FileChange } from './Attachment'
 import { CompanyItem, ProjectItem, CheckPointItem } from '../models/types'
 import { Icon } from './Header'
 import './Editor.css'
 
 type Status = ProjectItem['status']
 type Stage = Pick<CheckPointItem,'name'|'description'> & { id?:number, points:string }
-type FileChange = File | null | undefined // null explicitly removes an existing asset
 type Props = {
     project?: ProjectItem, steps?: CheckPointItem[], companiesOnly:boolean,
     saved:(status:Status)=>void, close:()=>void, refresh?:()=>void
-}
-
-function attachment(label:string, original:string|undefined, value:FileChange, set:(value:FileChange)=>void, image=true) {
-    return <div className="upload">
-        <label>{label}
-            <input type="file" accept={image ? 'image/png,image/jpeg,image/webp' : '.pdf,.zip,.txt,.csv,.docx,.xlsx'}
-                onChange={event => {
-                    if (event.target.files?.length) set(event.target.files[0])
-                    event.target.value = ''
-                }} />
-            <span>{value?.name || (original && value === undefined ? 'Заменить файл' : 'Выбрать файл')}</span>
-        </label>
-        {original && value === undefined && <a href={mediaPath(original)} target="_blank" rel="noreferrer">Открыть</a>}
-        {value || (original && value === undefined) ? <button onClick={() => set(value ? undefined : null)}>
-            {value ? 'Отменить выбор' : 'Удалить'}</button> :
-            original && <button onClick={() => set(undefined)}>Восстановить</button>}
-    </div>
 }
 
 async function write<T>(path:string, id:number|undefined, data:object, files:Record<string, FileChange>) {
@@ -39,21 +22,21 @@ async function write<T>(path:string, id:number|undefined, data:object, files:Rec
         if (file) { form.append(key,file); bytes += file.size }
         if (file === null) removed['remove_'+key] = true
     }
-    if (bytes > 9*1024*1024) throw Error('Общий размер файлов — до 9 МБ.')
+    if (bytes > 9*1024*1024) throw Error('Общий размер файлов — до 9 МБ')
     form.append('payload', JSON.stringify({...data,...removed}))
     return (await api.post<T>('/catalog/'+path+'/'+(id ? id+'/' : ''), form, {timeout:60000})).data
 }
 
 function message(error:unknown):string {
-    if (!isAxiosError(error)) return error instanceof Error ? error.message : 'Ошибка сохранения.'
+    if (!isAxiosError(error)) return error instanceof Error ? error.message : 'Ошибка сохранения'
     const response = error.response
-    if (response?.status === 403 || response?.status === 401) return 'Нет доступа. Проверьте вход через INNOPROG ID.'
-    if (response?.status === 413) return 'Файлы слишком большие.'
+    if (response?.status === 403 || response?.status === 401) return 'Нет доступа. Проверьте вход через INNOPROG ID'
+    if (response?.status === 413) return 'Файлы слишком большие'
     function first(value:unknown):string {
         if (typeof value === 'string') return value
         return value && typeof value === 'object' ? Object.values(value).map(first).find(Boolean) || '' : ''
     }
-    return (typeof response?.data === 'object' && first(response.data)) || 'Не удалось подтвердить сохранение. Проверьте соединение и каталог.'
+    return (typeof response?.data === 'object' && first(response.data)) || 'Не удалось подтвердить сохранение. Проверьте соединение и каталог'
 }
 
 export default function Editor({project, steps, companiesOnly, close, saved, refresh}:Props) {
@@ -85,7 +68,8 @@ export default function Editor({project, steps, companiesOnly, close, saved, ref
         return () => controller.abort()
     }, [retry])
 
-    useEffect(() => { body.current?.scrollTo(0,0) }, [tab, !!company])
+    const editingCompany = !!company
+    useEffect(() => { body.current?.scrollTo(0,0) }, [tab, editingCompany])
 
     useEffect(() => {
         const viewport = window.visualViewport
@@ -103,13 +87,12 @@ export default function Editor({project, steps, companiesOnly, close, saved, ref
         return () => viewport.removeEventListener('resize', fit)
     }, [])
 
-    function back() {
+    function dismiss() {
         if (busy) return
-        if (company) { edit(undefined); setLogo(undefined); alert(''); return }
         if (!dirty || window.confirm('Закрыть без сохранения изменений проекта?')) close()
     }
     async function saveCompany() {
-        if (!company?.name?.trim()) return alert('Введите название компании.')
+        if (!company?.name?.trim()) return alert('Введите название компании')
         send(true)
         alert('')
         try {
@@ -126,15 +109,15 @@ export default function Editor({project, steps, companiesOnly, close, saved, ref
     async function save(status:Status) {
         if (!fields.name.trim() || !fields.company || (status === 'published' && !fields.description.trim())) {
             select(0)
-            return alert(!fields.name.trim() ? 'Введите название проекта.' : !fields.company ? 'Выберите или добавьте компанию.' : 'Для публикации нужно описание.')
+            return alert(!fields.name.trim() ? 'Введите название проекта' : !fields.company ? 'Выберите или добавьте компанию' : 'Для публикации нужно описание')
         }
         const invalid = stages.findIndex(s => !s.name.trim() || !Number.isInteger(+s.points) || +s.points < 1 || +s.points > 100)
         if (invalid >= 0 || (!stages.length && status === 'published')) {
             select(1)
-            return alert(invalid >= 0 ? 'Проверьте название и баллы на этапе '+(invalid+1)+'.' : 'Добавьте хотя бы один этап.')
+            return alert(invalid >= 0 ? 'Проверьте название и баллы на этапе '+(invalid+1) : 'Добавьте хотя бы один этап')
         }
         if (status === 'archived' && project?.status === 'published' &&
-            !window.confirm('Перенести проект в архив? Участники сохранят доступ, но новые решения не принимаются.')) return
+            !window.confirm('Перенести проект в архив? Участники сохранят доступ, но новые решения не принимаются')) return
         send(true)
         alert('')
         try {
@@ -148,7 +131,7 @@ export default function Editor({project, steps, companiesOnly, close, saved, ref
         const copy = stages.slice()
         const [stage] = copy.splice(index,1)
         if (offset) copy.splice(index+offset,0,stage)
-        else if (stage.name && !window.confirm('Убрать этап «'+stage.name+'»? Изменение применится при сохранении.')) return
+        else if (stage.name && !window.confirm('Убрать этап «'+stage.name+'»? Изменение применится при сохранении')) return
         change(copy)
         mark(true)
     }
@@ -158,14 +141,16 @@ export default function Editor({project, steps, companiesOnly, close, saved, ref
     const title = company ? (company.id ? 'Изменить компанию' : 'Новая компания') :
         companiesOnly ? 'Компании' : project ? 'Изменить проект' : 'Новый проект'
     const editingProject = !companiesOnly && !company
-    return <Dialog open className="editor" maxWidth={false} aria-labelledby="edit-title" onClose={back}>
-        <DialogTitle id="edit-title">{title}<button aria-label="Закрыть" onClick={back} disabled={busy}>
+    return <Dialog open className="editor" maxWidth={false} aria-labelledby="edit-title" onClose={dismiss}>
+        <DialogTitle id="edit-title">{company && !companiesOnly && <button aria-label="Вернуться к проекту" disabled={busy}
+                onClick={() => {edit(undefined); setLogo(undefined); alert('')}}><Icon path="M20 12H4l7-7m-7 7 7 7" /></button>}
+            <span>{title}</span><button aria-label="Закрыть" onClick={dismiss} disabled={busy}>
             <Icon path="M5 5l14 14M19 5L5 19"/></button></DialogTitle>
         {editingProject && <div className="segments">
             {['Основное','Этапы','Материалы'].map((name,i) =>
                 <button key={i} aria-pressed={tab === i} onClick={() => {select(i); alert('')}}>{name}</button>)}
         </div>}
-        <fieldset ref={body} disabled={busy} onFocus={event => {
+        <fieldset className={editingProject ? undefined : "company-form"} ref={body} disabled={busy} onFocus={event => {
             if (event.target.matches('input:not([type=file]), textarea, select')) {
                 event.target.scrollIntoView({block:'nearest'})
             }
@@ -173,13 +158,13 @@ export default function Editor({project, steps, companiesOnly, close, saved, ref
             {failed ? <button className="subtle" onClick={() => {fail(false);reload(retry+1)}}>Загрузить компании ещё раз</button> :
             !companies ? <p role="status">Загружаем компании…</p> :
             company ? <>
-                {company.id && <p>Изменения появятся во всех проектах этой компании.</p>}
+                {company.id && <p>Изменения появятся во всех проектах этой компании</p>}
+                <Attachment kind="logo" original={company.logo} value={logo} onChange={setLogo} />
                 <label>Название компании<input maxLength={100} value={company.name || ''} onChange={e => edit({...company,name:e.target.value})}/></label>
                 <label>Сайт<input type="url" placeholder="https://" maxLength={300} value={company.url || ''} onChange={e => edit({...company,url:e.target.value})}/></label>
-                <label>О компании<textarea maxLength={1000} value={company.description || ''} onChange={e => edit({...company,description:e.target.value})}/></label>
-                {attachment('Логотип · PNG, JPEG, WebP до 9 МБ',company.logo,logo,setLogo)}
+                <label>О компании<textarea rows={5} maxLength={1000} value={company.description || ''} onChange={e => edit({...company,description:e.target.value})}/></label>
             </> : companiesOnly ? <>
-                {!companies.length && <p>Добавьте компанию, чтобы связать с ней первый проект.</p>}
+                {!companies.length && <p>Добавьте компанию, чтобы связать с ней первый проект</p>}
                 {companies.map(c => <button className="subtle" key={c.id} onClick={() => edit(c)}>
                     {c.name}<Icon path="m9 6 6 6-6 6"/></button>)}
             </> : tab === 0 ? <>
@@ -196,7 +181,7 @@ export default function Editor({project, steps, companiesOnly, close, saved, ref
                 </select></label>
                 <label>Описание<textarea rows={4} maxLength={1000} value={fields.description} onChange={e => set({...fields,description:e.target.value})}/></label>
             </> : tab === 1 ? <>
-                {!stages.length && <p>Разделите проект на этапы. Для публикации нужен хотя бы один.</p>}
+                {!stages.length && <p>Разделите проект на этапы. Для публикации нужен хотя бы один</p>}
                 {stages.map((s,i) => <section key={i} className="stage">
                     <div className="actions"><strong>Этап {i+1}</strong>
                         <button aria-label="Выше" disabled={!i} onClick={() => move(i,-1)}><Icon path="M12 20V4m-7 7 7-7 7 7"/></button>
@@ -212,17 +197,17 @@ export default function Editor({project, steps, companiesOnly, close, saved, ref
                     requestAnimationFrame(() => body.current?.querySelectorAll('input')[stages.length*2]?.focus())
                 }}>+ Добавить этап</button>
             </> : <>
-                <p>Общий размер файлов — до 9 МБ.</p>
-                {attachment('Обложка · PNG, JPEG, WebP',project?.cover,cover,value => {setCover(value);mark(true)})}
-                {attachment('Задание · PDF, ZIP, TXT, DOCX, XLSX, CSV',project?.file,file,value => {setFile(value);mark(true)},false)}
+                <p>Общий размер файлов — до 9 МБ</p>
+                <Attachment kind="cover" original={project?.cover} value={cover} onChange={value => {setCover(value);mark(true)}} />
+                <Attachment kind="file" original={project?.file} value={file} onChange={value => {setFile(value);mark(true)}} />
                 <label>Структура кода<textarea maxLength={1000} value={fields.code_structure} onChange={e => set({...fields,code_structure:e.target.value})}/></label>
                 <label>Критерии оценивания<textarea maxLength={1000} value={fields.assessment_criteria} onChange={e => set({...fields,assessment_criteria:e.target.value})}/></label>
             </>}
         </fieldset>
-        {error && <div className="edit-error" role="alert">{error}</div>}
+        {error && <div className="edit-error" role="alert">{error.replace(/\.$/, '')}</div>}
         {companies && <div className="actions edit-footer">
             {busy ? <button disabled className="accent"><CircularProgress size={16} color="inherit"/>Отправляем…</button> :
-            company ? <><button className="subtle" onClick={back}>Отмена</button><button className="accent" onClick={saveCompany}>Сохранить</button></> :
+            company ? <><button className="subtle" onClick={dismiss}>Отмена</button><button className="accent" onClick={saveCompany}>Сохранить</button></> :
             companiesOnly ? <button className="accent" onClick={() => edit({})}>Добавить компанию</button> : <>
                 <button className="subtle" onClick={() => save(draft ? 'draft' : 'archived')}>
                     {draft ? 'В черновики' : project?.status === 'published' ? 'В архив' : 'Сохранить'}</button>

@@ -32,7 +32,7 @@ export default function SubmissionDialog({open, submissionId, onClose}: {
             <TextField label="Название решения" value={name} onChange={e => setName(e.target.value)} required />
             <TextField label="Ссылка на код" value={github} onChange={e => setGithub(e.target.value)} placeholder="https://…" />
             <label className="file"><b>Выбрать файл</b>{file?.name || 'Файл не выбран'}<input type="file" onChange={e => setFile(e.target.files?.[0])} /></label>
-            {failed && <p role="alert" ref={failure} tabIndex={-1}>Не удалось отправить решение. Проверьте ссылку и файл.</p>}
+            {failed && <p role="alert" ref={failure} tabIndex={-1}>Не удалось отправить решение. Проверьте ссылку и файл</p>}
             <Button disabled={sending || !name.trim() || (!file && !github.trim())} aria-busy={sending}
                 variant="contained" onClick={submit}>{sending ? 'Отправляем…' : 'Отправить'}</Button>
         </DialogContent>

@@ -31,9 +31,12 @@ function Header() {
     const [expanded, setExpanded] = useState(false)
     useLayoutEffect(() => {
         setExpanded(false)
-        window.scrollTo(0, 0)
     }, [location.key])
     const active = sectionOf(location.search)
+    const view = new URLSearchParams(location.search).get('view')
+    useLayoutEffect(() => {
+        window.scrollTo(0, 0)
+    }, [location.pathname, active, view])
     const name = portrait?.name || (profile?.first_name !== 'Участник' && profile?.first_name) || 'Мой профиль'
     const photo = portrait?.photo || mediaPath(profile?.photo_fase)
     const initials = name.split(' ').slice(0, 2).map(part => part[0]).join('').toUpperCase()
@@ -70,7 +73,7 @@ function Header() {
                 </DialogContent>
             </Dialog>
         </> : <div className="account">{identity}{exit}</div>}
-        <Snackbar open={store.logoutFailed} message="Не удалось выйти. Попробуйте ещё раз." />
+        <Snackbar open={store.logoutFailed} message="Не удалось выйти. Попробуйте ещё раз" />
     </div></header>
 }
 

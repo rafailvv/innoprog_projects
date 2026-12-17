@@ -118,7 +118,7 @@ const ProjectDetails = observer(function ProjectDetails({id}: {id: number}) {
                     <span>{step.name}</span>
                     <span className="project-points">{step.points} б.</span>
                     <Icon path="m9 6 6 6-6 6" />
-                </Link>) : <p>Этапы пока не добавлены.</p>}
+                </Link>) : <p>Этапы пока не добавлены</p>}
         </section>}
         {project.code_structure && <section className="panel"><h2>Структура кода</h2><Text value={project.code_structure} /></section>}
         {project.assessment_criteria && <section className="panel"><h2>Критерии оценивания</h2>
