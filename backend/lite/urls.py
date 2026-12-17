@@ -19,6 +19,7 @@ urlpatterns = [
     path('submission/<int:id>/', views.submissions),
     path('submission/close/<int:id>/', views.visibility, {'visible': False}),
     path('submission/open/<int:id>/', views.visibility, {'visible': True}),
+    path('reviews/', views.review_queue),
     path('feedback/like/<int:id>/', views.vote, {'field': 'like'}),
     path('feedback/dislike/<int:id>/', views.vote, {'field': 'dislike'}),
     path('feedback/<int:id>/', views.feedback),

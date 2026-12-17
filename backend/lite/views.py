@@ -1,7 +1,8 @@
 import hashlib
 
 from django.db import IntegrityError, transaction
-from django.db.models import Avg, Count, Exists, OuterRef, Q
+from django.db.models import Avg, Count, Exists, OuterRef, Q, Value
+from django.db.models.functions import Concat
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -166,7 +167,7 @@ def submissions(request, id):
         if result.status_code != 201:
             transaction.set_rollback(True)
         return result
-    item = get_object_or_404(Submission, pk=id, user=request.user)
+    item = get_object_or_404(Submission.objects.select_for_update(), pk=id, user=request.user)
     if request.method == 'DELETE':
         item.delete()
         return Response(status=204)
@@ -187,15 +188,84 @@ def visibility(request, id, visible):
     return Response(SubmissionSerializer(item).data, status=201)
 
 
+def official_reviews():
+    return Feedback.objects.filter(Q(user__teacher=True) | Q(editor_review=True))
+
+
+@api_view(['GET'])
+def review_queue(request):
+    user = request.user
+    if not (user.teacher or is_editor(user)):
+        raise PermissionDenied()
+    params = request.query_params
+    try:
+        page = int(params.get('page', 1))
+        project = int(params.get('project') or 0)
+        if not (1 <= page <= 1000000 and 0 <= project < 2**63):
+            raise ValueError
+    except ValueError:
+        return Response({'error': 'Проверьте параметры списка'}, status=400)
+
+    # The same visibility boundary as the stage, without nested project data per row.
+    work = Submission.objects.filter(is_visible=True, checkpoint__project__in=readable(user)).exclude(user=user)
+    projects = work.order_by('checkpoint__project__name', 'checkpoint__project_id').values_list(
+        'checkpoint__project_id', 'checkpoint__project__name').distinct()
+    if project:
+        work = work.filter(checkpoint__project_id=project)
+    query = params.get('q', '').strip()[:100]
+    if query:
+        work = work.alias(author=Concat('user__first_name', Value(' '), 'user__last_name'))
+        for term in query.split()[:5]:
+            work = work.filter(Q(author__icontains=term) | Q(name__icontains=term) |
+                               Q(checkpoint__name__icontains=term) | Q(checkpoint__project__name__icontains=term))
+    reviews = official_reviews().filter(submission_id=OuterRef('pk'))
+    work = work.annotate(checked=Exists(reviews))
+    totals = work.aggregate(total=Count('pk'), reviewed=Count('pk', filter=Q(checked=True)))
+    pending = totals['total'] - totals['reviewed']
+    checked = params.get('status') == 'reviewed'
+    count = totals['reviewed'] if checked else pending
+    size = 20
+    pages = max(1, (count + size - 1) // size)
+    page = min(page, pages)
+    order = ('-date_time', '-pk') if checked or params.get('sort') == 'new' else ('date_time', 'pk')
+    rows = work.filter(checked=checked).annotate(
+        my_grade=Feedback.objects.filter(submission_id=OuterRef('pk'), user=user).values('grade')[:1],
+        passed=Exists(reviews.filter(grade__gte=4)),
+    ).select_related('user', 'checkpoint__project').only(
+        'name', 'date_time', 'file', 'github', 'user__first_name', 'user__last_name',
+        'checkpoint__name', 'checkpoint__project__name'
+    ).order_by(*order)[(page-1)*size:page*size]
+    return Response({
+        'pending': pending, 'reviewed': totals['reviewed'], 'page': page, 'pages': pages,
+        'projects': list(projects),
+        'items': [{
+            'id': row.pk, 'name': row.name, 'date_time': row.date_time,
+            'author': row.user.get_full_name() or 'Участник',
+            'project': row.checkpoint.project.name, 'step': row.checkpoint.name,
+            'my_grade': row.my_grade, 'passed': row.passed,
+            'has_file': bool(row.file), 'has_link': bool(row.github)
+        } for row in rows]
+    })
+
+
 @api_view(['GET', 'POST', 'PUT', 'DELETE'])
+@transaction.atomic
 def feedback(request, id):
+    queued = request.query_params.get('detail') == 'queue'
+    if queued and not (request.user.teacher or is_editor(request.user)):
+        raise PermissionDenied()
+    if request.method == 'POST':
+        # Serialize first reviews with visibility changes and replacement submissions.
+        get_object_or_404(Submission.objects.select_for_update(), pk=id, is_visible=True)
     if request.method in ('GET', 'POST'):
         item = get_object_or_404(accessible(request.user), pk=id)
+        if queued and (not item.is_visible or item.user_id == request.user.pk):
+            raise PermissionDenied()
         if request.method == 'GET':
             rows = list(item.feedback_set.select_related('user').order_by('-date_time'))
             item.checkpoint.project.member_count = item.checkpoint.project.users.count()
-            if request.query_params.get('detail') == 'mine':
-                if item.user_id != request.user.pk:
+            if queued or request.query_params.get('detail') == 'mine':
+                if not queued and item.user_id != request.user.pk:
                     raise Http404
                 reviews = FeedbackSerializer(rows, many=True)
                 reviews.child.fields.pop('submission')
@@ -205,6 +275,8 @@ def feedback(request, id):
             return Response(FeedbackSerializer(rows, many=True).data)
         if item.user_id == request.user.pk:
             raise PermissionDenied()
+        if queued and official_reviews().filter(submission=item).exists():
+            return Response({'error': 'Решение уже проверено'}, status=409)
         serializer = FeedbackSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:

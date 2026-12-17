@@ -84,3 +84,28 @@
  .student .step-info {gap:6px;font-size:13px}
  .jump-work {font-size:13px}
 }
+.grading.MuiDialog-root .MuiDialog-paper {width:min(640px,96%);max-width:640px}
+.grading .MuiDialogTitle-root {padding-bottom:12px}
+.grade-context {display:grid;gap:6px;padding:16px;background:var(--base);border-radius:16px}
+.grade-context>span,.grade-hint,.past-review small {font-size:14px;color:var(--muted)}
+.grade-context>strong {font-size:18px}
+.grade-context .work-links {margin-top:6px}
+.grade-context details summary {padding-bottom:4px;min-height:38px}
+.grade-context details[open] summary {margin-bottom:10px}
+.grade-context h3 {font-size:16px}
+.grade-fields,.grade-loading,.past-review {display:grid;gap:10px}
+.grade-fields label {margin-top:6px}
+.grade-fields textarea {resize:vertical;min-height:104px}
+.grade-loading {padding:24px 0;height:250px}
+.grade-loading span:nth-child(2) {height:118px}
+.grading .work-footer button {min-width:0}
+@media(max-width:650px){
+ .grading.MuiDialog-root .MuiDialog-paper {width:100%;max-height:calc(100% - 8px);padding-bottom:0}
+ .grading .MuiDialogTitle-root {padding-block:8px;max-height:none}
+ .grading .work-footer {gap:8px;padding-inline:12px}
+ .grading .work-footer button {font-size:13px;min-height:48px}
+ .grading .work-footer button+button {flex:1.55}
+ .grade-context {padding:12px}
+ .grade-context>strong {font-size:16px}
+ .grade-context>span {font-size:13px}
+}

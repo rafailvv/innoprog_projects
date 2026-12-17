@@ -32,7 +32,8 @@ function Header() {
     useLayoutEffect(() => {
         setExpanded(false)
     }, [location.key])
-    const active = sectionOf(location.search)
+    const check = profile?.teacher || profile?.can_manage_projects
+    const active = location.pathname === '/reviews' ? -1 : sectionOf(location.search)
     const view = new URLSearchParams(location.search).get('view')
     useLayoutEffect(() => {
         window.scrollTo(0, 0)
@@ -53,10 +54,14 @@ function Header() {
     </button>
     return <header className="top"><div className="top-inner">
         <Link to="/projects" className="brand"><img src={logo} alt="INNOPROG Projects" /></Link>
-        <nav aria-label="Разделы проектов">{sections.map(({label, icon, to}, index) =>
+        <nav className={check ? "with-reviews" : undefined} aria-label="Разделы проектов">{sections.map(({label, icon, to}, index) =>
             <Link key={to} to={to} aria-current={index === active ? 'page' : undefined}>
                 <Icon path={icon}/>{label}
-            </Link>)}</nav>
+            </Link>)}
+            {check && <Link to="/reviews" aria-current={active === -1 ? 'page' : undefined}>
+                <Icon path="M8 5H5v16h14V5h-3M9 3h6v4H9zM8 14l3 3 5-6"/>Проверка
+            </Link>}
+        </nav>
         {mobile ? <>
             <button type="button" className="account" aria-haspopup="dialog" aria-expanded={expanded}
                 aria-label={'Профиль — ' + name} disabled={!profile} onClick={() => setExpanded(true)}>

@@ -414,3 +414,65 @@ class ProjectsTests(TestCase):
         self.assertTrue(active['reviewed'])
         self.assertEqual(active['review_count'], 1)
         self.assertTrue(self.get(checkpoints).json()[0]['is_done'])
+
+    def test_queue_access_filters_and_review_handoff(self):
+        from .models import CatalogEditor
+        owner = self.login()
+        course = Project.objects.create(company=Company.objects.create(name='School'), name='Demo', price=0)
+        step = Checkpoint.objects.create(project=course, name='Intro', points=10)
+        def submit(user, name, visible=True):
+            return Submission.objects.create(user=user, checkpoint=step, name=name, is_visible=visible,
+                                             date_time=timezone.now(), github='https://example.org')
+        work = submit(owner, 'Source')
+        hidden = submit(owner, 'Hidden', False)
+        path = f'feedback/{work.pk}/?detail=queue'
+        self.assertEqual(self.get('reviews/').status_code, 403)
+        self.assertEqual(self.get(path).status_code, 403)
+        self.subject = '77'
+        teacher = self.login()
+        teacher.teacher = True
+        teacher.save()
+        submit(teacher, 'Own')
+        self.assertEqual(self.get(f'feedback/{hidden.pk}/?detail=queue').status_code, 404)
+        queue = self.get(f'reviews/?q=source&project={course.pk}').json()
+        self.assertEqual([x['id'] for x in queue['items']], [work.pk])
+        self.assertEqual(self.get('reviews/?status=pending&project=&q=&sort=old&page=1').json()['pending'], 1)
+        self.assertEqual(self.get('reviews/?q=absent').json()['pending'], 0)
+        self.assertEqual(self.get('reviews/?page=-1').status_code, 400)
+        self.assertEqual(self.get(path).json()['submission']['id'], work.pk)
+        payload = {'grade': 4, 'comment': 'Ready'}
+        self.assertEqual(self.post(path, dict(payload, grade=6)).status_code, 400)
+        self.assertEqual(self.post(path, payload).status_code, 201)
+        self.assertEqual(self.get('reviews/').json()['pending'], 0)
+        self.assertEqual(self.get('reviews/?status=reviewed').json()['items'][0]['my_grade'], 4)
+        self.subject = '88'
+        editor = self.login()
+        CatalogEditor.objects.create(platform_sub=editor.platform_sub)
+        self.assertEqual(self.get('reviews/').json()['reviewed'], 1)
+        self.assertEqual(self.post(path, payload).status_code, 409)
+        self.subject = owner.platform_sub
+        self.login()
+        self.assertEqual(self.get(f'feedback/{work.pk}/?detail=mine').json()['feedback'][0]['comment'], 'Ready')
+        self.assertEqual(Feedback.objects.count(), 1)
+
+    def test_queue_pages_and_peer_review(self):
+        teacher = self.login()
+        teacher.teacher = True
+        teacher.save()
+        course = Project.objects.create(company=Company.objects.create(name='School'), name='Demo', price=0)
+        step = Checkpoint.objects.create(project=course, name='Intro', points=10)
+        now = timezone.now()
+        students = [User.objects.create(username=f'user{i}', platform_sub=str(i)) for i in range(21)]
+        works = [Submission.objects.create(user=u, checkpoint=step, name='Demo', date_time=now,
+                                            github='https://example.org', is_visible=True) for u in students]
+        Feedback.objects.create(user=students[0], submission=works[-1], grade=5, comment='Nice', date_time=now)
+        page = self.get('reviews/?page=2').json()
+        self.assertEqual((page['pending'], page['reviewed'], page['pages']), (21, 0, 2))
+        self.assertEqual([x['id'] for x in page['items']], [works[-1].pk])
+        self.assertEqual(self.get('reviews/?sort=new').json()['items'][0]['id'], works[-1].pk)
+        path = f'feedback/{works[-1].pk}/?detail=queue'
+        self.assertEqual(self.post(path, {'grade': 3, 'comment': '  '}).status_code, 400)
+        self.assertEqual(Feedback.objects.count(), 1)
+        self.assertEqual(self.post(path, {'grade': 3, 'comment': 'Retry'}).status_code, 201)
+        self.assertEqual(self.get('reviews/?page=2').json()['page'], 1)
+        self.assertFalse(self.get('reviews/?status=reviewed').json()['items'][0]['passed'])

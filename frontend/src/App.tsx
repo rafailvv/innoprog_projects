@@ -12,6 +12,7 @@ import { Button, useMediaQuery, createTheme, ThemeProvider } from '@mui/material
 import PageSkeleton from './components/PageSkeleton'
 import Header from './components/Header'
 
+const Reviews = lazy(() => import('./pages/Reviews'))
 const Project = lazy(() => import('./pages/Project'))
 const CheckPoint = lazy(() => import('./pages/CheckPoint'))
 const Submission = lazy(() => import('./pages/Submission'))
@@ -53,6 +54,8 @@ function App() {
             ) : <BrowserRouter><Header />
                 <Suspense fallback={<Pending />}>
                     {store.isAuth ? <Routes>
+                        {(store.profile?.teacher || store.profile?.can_manage_projects) &&
+                            <Route path="/reviews" element={<Reviews />} />}
                         <Route path="/projects" element={<AllProjects />} />
                         <Route path="/projects/:projectId" element={<Project />} />
                         <Route path="/projects/:projectId/:checkPointId" element={<CheckPoint />} />
@@ -67,6 +70,7 @@ function App() {
 
 function Pending() {
     const { pathname, search } = useLocation()
+    if (pathname === '/reviews') return <main><h1>Проверка решений</h1><div role="status">Загружаем работы…</div></main>
     const depth = pathname.split('/').filter(Boolean).length
     return depth > 1 ? <PageSkeleton kind={depth === 2 ? 'detail' : depth === 3 ? 'checkpoint' : 'comments'} /> :
         <main><Banner />{search.includes('tab=') || search.includes('view=') ? <PageSkeleton /> :
