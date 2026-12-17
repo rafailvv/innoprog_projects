@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from 'react'
 import { Context } from '../main'
 import { observer } from 'mobx-react-lite'
 import Manage from '../components/Manage'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useNavigate } from 'react-router-dom'
 import { Button, Snackbar } from '@mui/material'
 import ApiService from '../services/ApiService'
 import { CheckPointItem, ProjectItem } from '../models/types'
@@ -19,6 +19,7 @@ export default function Project() {
 }
 
 const ProjectDetails = observer(function ProjectDetails({id}: {id: number}) {
+    const navigate = useNavigate()
     const editor = useContext(Context).store.profile?.can_manage_projects
     const { search } = useLocation()
     const section = sections[sectionOf(search)]
@@ -55,7 +56,8 @@ const ProjectDetails = observer(function ProjectDetails({id}: {id: number}) {
         setFailed(false)
         try {
             await (project.in_progress ? ApiService.deleteProjectExecution : ApiService.postProjectExecution)(project.id)
-            setProject({...project, in_progress: !project.in_progress})
+            if (!project.in_progress && next) navigate(String(next.id) + search)
+            else setProject({...project, in_progress: false})
         } catch { setFailed(true) }
         finally { setSending(false) }
     }
@@ -69,7 +71,9 @@ const ProjectDetails = observer(function ProjectDetails({id}: {id: number}) {
     </main>
     const done = !!steps?.length && steps.every(point => point.is_done)
     const completed = steps?.filter(point => point.is_done).length ?? 0
-    const next = steps?.find(point => !point.is_done)
+    const next = steps?.find(point => !point.is_done && point.needs_revision)
+        ?? steps?.find(point => !point.is_done && !point.submitted)
+        ?? steps?.find(point => !point.is_done)
     const file = mediaPath(project.file)
     const site = project.company?.url?.startsWith('https://') && project.company.url
     const published = project.status === 'published'
@@ -115,7 +119,9 @@ const ProjectDetails = observer(function ProjectDetails({id}: {id: number}) {
             {!steps ? <PageSkeleton kind="steps" label="Загрузка этапов" /> : steps.length ? steps.map((step,i) =>
                 <Link className="row" key={step.id} to={String(step.id) + search} aria-current={active && next === step ? 'step' : undefined}>
                     <span className="number" aria-label={step.is_done ? 'Пройден' : undefined}>{step.is_done ? '✓' : i+1}</span>
-                    <span>{step.name}</span>
+                    <span>{step.name}
+                        {step.submitted && !step.is_done && <small className="step-note">{step.needs_revision ? 'Нужна доработка' : 'На проверке'}</small>}
+                    </span>
                     <span className="project-points">{step.points} б.</span>
                     <Icon path="m9 6 6 6-6 6" />
                 </Link>) : <p>Этапы пока не добавлены</p>}

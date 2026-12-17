@@ -74,3 +74,4 @@
   .project-steps .row[aria-current=step] {padding-inline:6px}
   .project-section-heading a {font-size:13px}
 }
+.step-note {display:block;font-weight:600;color:var(--muted);font-size:13px}

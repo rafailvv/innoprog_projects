@@ -97,7 +97,12 @@ def execution(request, id):
 @api_view(['GET'])
 def checkpoints(request, id):
     item = get_object_or_404(readable(request.user).select_related('company').annotate(member_count=Count('users')), pk=id)
+    current = Submission.objects.filter(checkpoint=OuterRef('pk'), user=request.user, is_visible=True)
     steps = item.checkpoint_set.annotate(
+        submitted=Exists(current),
+        needs_revision=Exists(current.filter(
+            Q(feedback__editor_review=True) | Q(feedback__user__teacher=True), feedback__grade__lt=4
+        )) & ~Exists(finished(request.user).filter(pk=OuterRef('pk'))),
         is_done=Exists(finished(request.user).filter(pk=OuterRef('pk')))
     ).order_by('position', 'pk')
     response = Response(CheckpointSerializer(steps, many=True).data)
@@ -107,8 +112,12 @@ def checkpoints(request, id):
 
 def accessible(user):
     # Private submissions are owner-only. Peers see approved work and public examples.
+    official = Q(feedback__user__teacher=True) | Q(feedback__editor_review=True)
     items = Submission.objects.select_related('user', 'checkpoint__project__company').annotate(
-        approvals=Count('feedback', filter=(Q(feedback__user__teacher=True) | Q(feedback__editor_review=True)) & Q(feedback__grade__gte=4)),
+        approvals=Count('feedback', filter=official & Q(feedback__grade__gte=4)),
+        reviewed=Count('feedback', filter=official),
+        reviewed_by_me=Exists(Feedback.objects.filter(submission=OuterRef('pk'), user=user)),
+        review_count=Count('feedback'),
         mean_grade=Avg('feedback__grade'),
     )
     public = Q(is_visible=True)
@@ -132,15 +141,31 @@ def save_submission(serializer, **values):
 def submissions(request, id):
     if request.method == 'GET':
         point = get_object_or_404(Checkpoint, pk=id, project__in=readable(request.user))
-        rows = list(accessible(request.user).filter(checkpoint=point).order_by('-date_time'))
+        rows = list(accessible(request.user).filter(checkpoint=point).order_by('-date_time', '-pk'))
+        if rows:
+            members = point.project.users.count()
+            for row in rows:
+                row.checkpoint.project.member_count = members
         return Response({
             'user_submissions': SubmissionSerializer([s for s in rows if s.user_id == request.user.pk], many=True).data,
             'other_submissions': SubmissionSerializer([s for s in rows if s.user_id != request.user.pk], many=True).data,
         })
     if request.method == 'POST':
         point = get_object_or_404(Checkpoint.objects.select_for_update(), pk=id, project__status="published")
-        return save_submission(SubmissionSerializer(data=request.data), user=request.user,
-                               checkpoint=point, date_time=timezone.now())
+        serializer = SubmissionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        previous = request.data.get('replaces')
+        if previous is not None:
+            current = Submission.objects.select_for_update().filter(
+                user=request.user, checkpoint=point, is_visible=True).first()
+            if not current or str(current.pk) != str(previous):
+                return Response({'error': 'Активная версия изменилась. Обновите список решений'}, status=409)
+            current.is_visible = False
+            current.save(update_fields=['is_visible'])
+        result = save_submission(serializer, user=request.user, checkpoint=point, date_time=timezone.now())
+        if result.status_code != 201:
+            transaction.set_rollback(True)
+        return result
     item = get_object_or_404(Submission, pk=id, user=request.user)
     if request.method == 'DELETE':
         item.delete()
@@ -167,7 +192,16 @@ def feedback(request, id):
     if request.method in ('GET', 'POST'):
         item = get_object_or_404(accessible(request.user), pk=id)
         if request.method == 'GET':
-            rows = item.feedback_set.select_related('user').order_by('-date_time')
+            rows = list(item.feedback_set.select_related('user').order_by('-date_time'))
+            item.checkpoint.project.member_count = item.checkpoint.project.users.count()
+            if request.query_params.get('detail') == 'mine':
+                if item.user_id != request.user.pk:
+                    raise Http404
+                reviews = FeedbackSerializer(rows, many=True)
+                reviews.child.fields.pop('submission')
+                return Response({'submission': SubmissionSerializer(item).data, 'feedback': reviews.data})
+            for row in rows:
+                row.submission = item
             return Response(FeedbackSerializer(rows, many=True).data)
         if item.user_id == request.user.pk:
             raise PermissionDenied()

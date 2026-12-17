@@ -35,8 +35,14 @@ function Details({kind, editor}: Props) {
                     <span className="soft-line start-slot" />
                 </div>
             </div> : <>
+                {kind === 'checkpoint' && <div style={{display:'flex',gap:6,marginTop:16}}>
+                    {[1,2,3,4,5,6].map(n=><Bone key={n} w={42} h={42}/>)}
+                </div>}
                 <div style={{margin:'18px 0'}}><Bone w="62%" h={42} /></div>
-                <Bone w="74%" h={22} />
+                {kind === 'checkpoint' ? [100,94,98,63,92,100,95,88,91,46].map((w,i)=>
+                    <div key={i} style={{height:28}}><Bone w={w+'%'}/></div>) : <>
+                    <Bone w="42%" h={46}/><div style={{marginTop:18}}><Bone w="100%" h={96}/></div>
+                </>}
             </>}
         </div>
         <div className="panel">

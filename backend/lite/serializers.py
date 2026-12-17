@@ -1,4 +1,5 @@
 from django.db.models import Avg
+from urllib.parse import urlsplit
 from rest_framework import serializers
 
 from .models import Project, User, Checkpoint, Submission, Feedback, Company, ProjectExample
@@ -50,6 +51,8 @@ class ProjectExampleSerializer(serializers.ModelSerializer):
 
 class CheckpointSerializer(serializers.ModelSerializer):
     project = ProjectSerializer(read_only=True)
+    submitted = serializers.BooleanField(read_only=True, default=False)
+    needs_revision = serializers.BooleanField(read_only=True, default=False)
     is_done = serializers.BooleanField(read_only=True, default=False)
 
     class Meta:
@@ -61,6 +64,10 @@ class SubmissionSerializer(serializers.ModelSerializer):
     user = AuthorSerializer(read_only=True)
     checkpoint = CheckpointSerializer(read_only=True)
     accepted = serializers.SerializerMethodField()
+    reviewed = serializers.BooleanField(read_only=True, default=False)
+    reviewed_by_me = serializers.BooleanField(read_only=True, default=False)
+    review_count = serializers.IntegerField(read_only=True, default=0)
+    github = serializers.CharField(max_length=100, allow_blank=True, required=False, allow_null=True)
     avg_grade = serializers.SerializerMethodField()
 
     class Meta:
@@ -69,15 +76,25 @@ class SubmissionSerializer(serializers.ModelSerializer):
         read_only_fields = ['date_time', 'is_visible']
 
     def get_accepted(self, obj):
-        return getattr(obj, 'approvals', 0) >= 2
+        return getattr(obj, 'approvals', 0) >= 1
 
     def get_avg_grade(self, obj):
         if hasattr(obj, 'mean_grade'):
             return obj.mean_grade or 0
         return obj.feedback_set.aggregate(score=Avg('grade'))['score'] or 0
 
+    def validate_github(self, value):
+        if value:
+            try:
+                url = urlsplit(value)
+                if url.scheme not in ('http', 'https') or not url.hostname or any(c.isspace() for c in value):
+                    raise ValueError
+            except ValueError:
+                raise serializers.ValidationError('Укажите ссылку с https:// или http://')
+        return value
+
     def validate(self, attrs):
-        if not attrs.get('github') and not attrs.get('file'):
+        if not attrs.get('github', getattr(self.instance, 'github', None)) and not attrs.get('file', getattr(self.instance, 'file', None)):
             raise serializers.ValidationError('Укажите ссылку или загрузите файл.')
         return attrs
 

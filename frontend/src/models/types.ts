@@ -45,8 +45,10 @@ export interface CheckPointItem {
     name: string
     description: string
     points: number
-    project: number
+    project: ProjectItem
     is_done: boolean
+    submitted: boolean
+    needs_revision: boolean
 }
 
 export interface SubmissionItem {
@@ -59,14 +61,18 @@ export interface SubmissionItem {
     is_visible: boolean
     accepted: boolean
     name: string
-    avg_grade: string
+    avg_grade: number
+    review_count: number
+    reviewed: boolean
+    reviewed_by_me: boolean
 }
 
 export interface FeedbackItem {
     id: number
     user: UserItem
-    submission: SubmissionItem
+    submission?: SubmissionItem
     grade: number
+    editor_review: boolean
     comment: string
     date_time: string
     like: number

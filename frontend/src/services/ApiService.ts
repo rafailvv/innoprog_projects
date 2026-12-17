@@ -42,12 +42,16 @@ export default class ApiService {
     static async getSubmissionsByCheckPointId(id: number): Promise<AxiosResponse<{user_submissions: SubmissionItem[], other_submissions: SubmissionItem[]}>> {
         return $api.get(`/submission/${id}/`)
     }
+    static async getMyReview(id: number) {
+        return $api.get<{submission: SubmissionItem, feedback: FeedbackItem[]}>('/feedback/' + id + '/?detail=mine')
+    }
     static async getFeedbacksBySubmissionId(id: number): Promise<AxiosResponse<FeedbackItem[]>> {
         return $api.get(`/feedback/${id}/`)
     }
-    static async postSubmissionByCheckPointId(id: number, github: string, name: string, file?: File): Promise<AxiosResponse<SubmissionItem>> {
+    static async postSubmissionByCheckPointId(id: number, github: string, name: string, file?: File, replaces?: number): Promise<AxiosResponse<SubmissionItem>> {
         const formData = new FormData();
-        formData.append("github", github);
+        if (github) formData.append("github", github);
+        if (replaces) formData.append("replaces", String(replaces));
         formData.append("name", name);
         
         if (file) {

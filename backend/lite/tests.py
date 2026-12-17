@@ -370,3 +370,47 @@ class ProjectsTests(TestCase):
             self.assertEqual(self.client.get(url, secure=True).status_code, 200)
             first.delete()
             self.assertEqual(self.client.get(url, secure=True).status_code, 404)
+
+    def test_revision_and_official_status(self):
+        owner = self.login()
+        step = Checkpoint.objects.create(name='API', points=15, project=Project.objects.create(
+            name='Demo', price=0, company=Company.objects.create(name='Company')))
+        path = f'submission/{step.pk}/'
+        checkpoints = f'checkpoint/{step.project_id}/'
+        data = {'name': 'First', 'github': 'https://example.org'}
+        old = self.post(path, data).json()['id']
+        self.subject = '77'
+        teacher = self.login()
+        teacher.teacher = True
+        teacher.save()
+        self.assertEqual(self.post(f'feedback/{old}/', {'grade': 3, 'comment': 'Tests'}).status_code, 201)
+        self.assertTrue(self.get(path).json()['other_submissions'][0]['reviewed_by_me'])
+        self.subject = owner.platform_sub
+        self.login()
+        self.assertTrue(self.get(checkpoints).json()[0]['needs_revision'])
+        data.update(replaces=old, name='Second')
+        self.assertEqual(self.post(path, dict(data, github='invalid')).status_code, 400)
+        self.assertTrue(Submission.objects.get(pk=old).is_visible)
+        new = self.post(path, data).json()['id']
+        self.assertEqual(self.post(path, data).status_code, 409)
+        self.assertFalse(Submission.objects.get(pk=old).is_visible)
+        self.assertEqual(self.get(f'feedback/{old}/').json()[0]['comment'], 'Tests')
+        self.assertFalse(self.get(checkpoints).json()[0]['needs_revision'])
+        self.subject = teacher.platform_sub
+        self.login()
+        self.assertEqual(self.get(f'feedback/{old}/').status_code, 404)
+        self.assertEqual(self.post(f'feedback/{new}/', {'grade': 4, 'comment': 'OK'}).status_code, 201)
+        self.subject = '88'
+        self.login()
+        self.assertEqual(self.get(path).json()['other_submissions'], [])
+        self.subject = owner.platform_sub
+        self.login()
+        active = self.get(path).json()['user_submissions'][0]
+        detail = self.get(f'feedback/{new}/?detail=mine').json()
+        self.assertEqual(detail['submission']['id'], new)
+        self.assertNotIn('submission', detail['feedback'][0])
+        self.assertFalse(self.get(checkpoints).json()[0]['needs_revision'])
+        self.assertTrue(active['accepted'])
+        self.assertTrue(active['reviewed'])
+        self.assertEqual(active['review_count'], 1)
+        self.assertTrue(self.get(checkpoints).json()[0]['is_done'])

@@ -1,19 +1,20 @@
-import { mediaPath } from '../http'
-import { Avatar } from '@mui/material'
 import LikeBtn from './LikeBtn'
 import { FeedbackItem } from '../models/types'
+import { WorkTime } from './WorkInfo'
 
 export default function Feedback({feedback}: {feedback: FeedbackItem}) {
     const {user,grade,comment,date_time,id,like,dislike} = feedback
-    return <article className="panel">
-        <div className="company">
-            <Avatar src={mediaPath(user.photo_fase)} />
-            <div><b>{user.first_name} {user.last_name}</b><br/>
-                <small>{user.position} {new Date(date_time).toLocaleString('ru-RU')}</small>
+    const role = user.teacher ? 'Преподаватель' : feedback.editor_review ? 'Редактор' : 'Участник'
+    const name = [user.first_name,user.last_name].filter(Boolean).join(' ')
+    return <article className="panel review">
+        <div className="review-author">
+            <span className="portrait" aria-hidden="true">{(name || role).slice(0,1)}</span>
+            <div className="work-copy"><strong>{name || role}</strong>
+                <small>{name && role+' · '}<WorkTime date={date_time}/></small>
             </div>
-            <span className="tag">★ {grade}</span>
+            <strong className="work-status" data-level={grade>=4?'easy':'medium'}>{grade} / 5</strong>
         </div>
-        <p style={{margin:'16px 0'}}>{comment}</p>
-        <LikeBtn submissionId={id} likeCount={like} dislikeCount={dislike} />
+        <p>{comment}</p>
+        <div className="review-votes"><span>Отзыв полезен?</span><LikeBtn submissionId={id} likeCount={like} dislikeCount={dislike}/></div>
     </article>
 }
