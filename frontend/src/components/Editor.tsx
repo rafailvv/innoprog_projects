@@ -1,14 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
-import { CircularProgress, Dialog, DialogTitle } from '@mui/material'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Dialog, DialogTitle } from '@mui/material'
 import { isAxiosError } from 'axios'
 import api from '../http'
 import Attachment, { FileChange } from './Attachment'
 import { CompanyItem, ProjectItem, CheckPointItem } from '../models/types'
 import { Icon } from './Header'
+import { Stage, StagePanel, WritingField } from './ProjectFields'
+import ProjectPreview from './ProjectPreview'
 import './Editor.css'
 
 type Status = ProjectItem['status']
-type Stage = Pick<CheckPointItem,'name'|'description'> & { id?:number, points:string }
+const levels = {easy:'Лёгкий', medium:'Средний', hard:'Сложный'}
+const limit = 9 * 1024 * 1024
+
 type Props = {
     project?: ProjectItem, steps?: CheckPointItem[], companiesOnly:boolean,
     saved:(status:Status)=>void, close:()=>void, refresh?:()=>void
@@ -22,7 +26,7 @@ async function write<T>(path:string, id:number|undefined, data:object, files:Rec
         if (file) { form.append(key,file); bytes += file.size }
         if (file === null) removed['remove_'+key] = true
     }
-    if (bytes > 9*1024*1024) throw Error('Общий размер файлов — до 9 МБ')
+    if (bytes > limit) throw Error('Общий размер файлов — до 9 МБ')
     form.append('payload', JSON.stringify({...data,...removed}))
     return (await api.post<T>('/catalog/'+path+'/'+(id ? id+'/' : ''), form, {timeout:60000})).data
 }
@@ -54,8 +58,15 @@ export default function Editor({project, steps, companiesOnly, close, saved, ref
         assessment_criteria:project?.assessment_criteria || ''
     })
     const [stages, change] = useState<Stage[]>(() => (steps || []).map(({id,name,description,points}) =>
-        ({id,name,description,points:String(points)})))
-    const [busy, send] = useState(false)
+        ({key:id,id,name,description,points:String(points)})))
+    const newKey = useRef(0)
+    const [expanded, expand] = useState<number>()
+    const [preview, show] = useState(false)
+    const [removed, remember] = useState<{stage: Stage, index: number}[]>([])
+    const total = stages.reduce((sum, stage) => sum + Number(stage.points), 0)
+    const bytes = (cover?.size || 0) + (file?.size || 0)
+    const [saving, send] = useState<Status | 'company'>()
+    const busy = !!saving
     const [error, alert] = useState('')
     const [dirty, mark] = useState(false)
     const body = useRef<HTMLFieldSetElement>(null)
@@ -69,7 +80,30 @@ export default function Editor({project, steps, companiesOnly, close, saved, ref
     }, [retry])
 
     const editingCompany = !!company
-    useEffect(() => { body.current?.scrollTo(0,0) }, [tab, editingCompany])
+    const positions = useRef<Record<string, number>>({})
+    const panel = editingCompany ? 'company' : preview ? 'preview' : String(tab)
+    useLayoutEffect(() => {
+        body.current?.scrollTo(0, positions.current[panel] ?? 0)
+    }, [panel])
+
+    const pendingFocus = useRef<string>()
+    function reveal(selector:string) {
+        pendingFocus.current = selector
+    }
+    useLayoutEffect(() => {
+        if (!pendingFocus.current) return
+        const target = body.current?.querySelector<HTMLElement>(pendingFocus.current)
+        pendingFocus.current = undefined
+        target?.focus({preventScroll:true})
+        target?.scrollIntoView({block:'nearest'})
+    })
+
+    function issue(page:number, selector:string, text:string) {
+        show(false)
+        select(page)
+        alert(text)
+        reveal(selector)
+    }
 
     useEffect(() => {
         const viewport = window.visualViewport
@@ -87,13 +121,23 @@ export default function Editor({project, steps, companiesOnly, close, saved, ref
         return () => viewport.removeEventListener('resize', fit)
     }, [])
 
+    useEffect(() => {
+        if (!dirty) return
+        const warn = (event: BeforeUnloadEvent) => {
+            event.preventDefault()
+            event.returnValue = true
+        }
+        window.addEventListener('beforeunload', warn)
+        return () => window.removeEventListener('beforeunload', warn)
+    }, [dirty])
+
     function dismiss() {
         if (busy) return
         if (!dirty || window.confirm('Закрыть без сохранения изменений проекта?')) close()
     }
     async function saveCompany() {
         if (!company?.name?.trim()) return alert('Введите название компании')
-        send(true)
+        send('company')
         alert('')
         try {
             const row = await write<CompanyItem>('companies', company.id,
@@ -104,57 +148,103 @@ export default function Editor({project, steps, companiesOnly, close, saved, ref
             setLogo(undefined)
             refresh?.()
         } catch (e) { alert(message(e)) }
-        finally { send(false) }
+        finally { send(undefined) }
     }
     async function save(status:Status) {
-        if (!fields.name.trim() || !fields.company || (status === 'published' && !fields.description.trim())) {
-            select(0)
-            return alert(!fields.name.trim() ? 'Введите название проекта' : !fields.company ? 'Выберите или добавьте компанию' : 'Для публикации нужно описание')
-        }
+        if (!fields.name.trim()) return issue(0, '#project-name', 'Введите название проекта')
+        if (!fields.company) return issue(0, '#project-company', 'Выберите или добавьте компанию')
+        if (status === 'published' && !fields.description.trim())
+            return issue(0, '#project-description', 'Для публикации нужно описание')
+        if (!stages.length && status === 'published')
+            return issue(1, '#add-stage', 'Добавьте хотя бы один этап')
         const invalid = stages.findIndex(s => !s.name.trim() || !Number.isInteger(+s.points) || +s.points < 1 || +s.points > 100)
-        if (invalid >= 0 || (!stages.length && status === 'published')) {
-            select(1)
-            return alert(invalid >= 0 ? 'Проверьте название и баллы на этапе '+(invalid+1) : 'Добавьте хотя бы один этап')
+        if (invalid >= 0) {
+            expand(stages[invalid].key)
+            return stages[invalid].name.trim()
+                ? issue(1, '#stage-points', 'Этап ' + (invalid+1) + ' — укажите от 1 до 100 баллов')
+                : issue(1, '#stage-name', 'Введите название этапа ' + (invalid+1))
         }
+        if (bytes > limit) return issue(2, '.drop-area', 'Общий размер файлов превышает 9 МБ')
         if (status === 'archived' && project?.status === 'published' &&
             !window.confirm('Перенести проект в архив? Участники сохранят доступ, но новые решения не принимаются')) return
-        send(true)
+        send(status)
         alert('')
         try {
             const result = await write<ProjectItem>('projects', project?.id,
-                {...fields, stages, status, version:project?.version}, {cover,file})
+                {...fields, stages:stages.map(({id,name,description,points}) => ({id,name,description,points})),
+                    status, version:project?.version}, {cover,file})
             saved(result.status)
-        } catch (e) { alert(message(e)) }
-        finally { send(false) }
+        } catch (e) {
+            const reason = message(e)
+            if (removed.length && reason.includes('удалить этап')) issue(1, '.undo-stage', reason)
+            else if (reason.includes('изображени') || reason.includes('файл')) issue(2, '.drop-area', reason)
+            else alert(reason)
+        } finally { send(undefined) }
     }
     function move(index:number, offset:number) {
+        alert('')
         const copy = stages.slice()
         const [stage] = copy.splice(index,1)
-        if (offset) copy.splice(index+offset,0,stage)
-        else if (stage.name && !window.confirm('Убрать этап «'+stage.name+'»? Изменение применится при сохранении')) return
+        if (offset) {
+            copy.splice(index+offset,0,stage)
+            reveal('.stage[data-open=true] .stage-head')
+        } else {
+            const example = project?.examples?.some(e => e.checkpoint === stage.id)
+            if (example && !window.confirm('Вместе с этапом будет удалён учебный разбор. Убрать этап?')) return
+            remember(items => [...items,{stage,index}])
+            expand(undefined)
+            reveal('.undo-stage')
+        }
         change(copy)
         mark(true)
+    }
+    function restore() {
+        const {stage,index} = removed[removed.length-1]
+        const copy = stages.slice()
+        copy.splice(index,0,stage)
+        change(copy)
+        expand(stage.key)
+        alert('')
+        remember(removed.slice(0,-1))
+        reveal('.stage[data-open=true] .stage-head')
+    }
+    function addStage() {
+        const key = --newKey.current
+        change([...stages,{key,name:'',description:'',points:'10'}])
+        expand(key)
+        mark(true)
+        alert('')
+        reveal('#stage-name')
     }
     function update(index:number, patch:Partial<Stage>) {
         change(stages.map((s,i) => i === index ? {...s,...patch} : s))
     }
-    const title = company ? (company.id ? 'Изменить компанию' : 'Новая компания') :
+    const title = preview ? 'Предпросмотр' : company ? (company.id ? 'Изменить компанию' : 'Новая компания') :
         companiesOnly ? 'Компании' : project ? 'Изменить проект' : 'Новый проект'
     const editingProject = !companiesOnly && !company
-    return <Dialog open className="editor" maxWidth={false} aria-labelledby="edit-title" onClose={dismiss}>
+    const secondary = draft ? 'draft' : 'archived'
+    const size = bytes && bytes < 10486 ? '< 0,01' : (bytes / 1048576).toLocaleString('ru', {maximumFractionDigits:2})
+    return <Dialog open className={editingProject ? 'editor project-editor' : 'editor'} maxWidth={false} aria-labelledby="edit-title" onClose={dismiss}>
         <DialogTitle id="edit-title">{company && !companiesOnly && <button aria-label="Вернуться к проекту" disabled={busy}
                 onClick={() => {edit(undefined); setLogo(undefined); alert('')}}><Icon path="M20 12H4l7-7m-7 7 7 7" /></button>}
-            <span>{title}</span><button aria-label="Закрыть" onClick={dismiss} disabled={busy}>
+            <span>{title}</span>
+            {editingProject && <button className="preview-switch" disabled={busy} aria-pressed={preview}
+                aria-label={preview ? 'К редактированию' : 'Предпросмотр'} onClick={() => show(!preview)}>
+                <Icon path={preview ? 'M20 12H4l7-7m-7 7 7 7' : 'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'}/>
+                <span>{preview ? 'К редактированию' : 'Предпросмотр'}</span>
+            </button>}
+            <button aria-label="Закрыть" onClick={dismiss} disabled={busy}>
             <Icon path="M5 5l14 14M19 5L5 19"/></button></DialogTitle>
-        {editingProject && <div className="segments">
+        {editingProject && !preview && <div className="segments" role="group" aria-label="Раздел проекта">
             {['Основное','Этапы','Материалы'].map((name,i) =>
-                <button key={i} aria-pressed={tab === i} onClick={() => {select(i); alert('')}}>{name}</button>)}
+                <button key={i} disabled={busy} aria-pressed={tab === i} onClick={() => {select(i); alert('')}}>{name}</button>)}
         </div>}
-        <fieldset className={editingProject ? undefined : "company-form"} ref={body} disabled={busy} onFocus={event => {
+        <fieldset className={editingProject ? undefined : "company-form"} ref={body} disabled={busy}
+            onScroll={event => {positions.current[panel] = event.currentTarget.scrollTop}} onFocus={event => {
             if (event.target.matches('input:not([type=file]), textarea, select')) {
                 event.target.scrollIntoView({block:'nearest'})
             }
-        }} onChange={() => { if (editingProject) mark(true) }}>
+        }} onChange={() => { if (editingProject) { mark(true); alert('') } }}>
             {failed ? <button className="subtle" onClick={() => {fail(false);reload(retry+1)}}>Загрузить компании ещё раз</button> :
             !companies ? <p role="status">Загружаем компании…</p> :
             company ? <>
@@ -167,52 +257,77 @@ export default function Editor({project, steps, companiesOnly, close, saved, ref
                 {!companies.length && <p>Добавьте компанию, чтобы связать с ней первый проект</p>}
                 {companies.map(c => <button className="subtle" key={c.id} onClick={() => edit(c)}>
                     {c.name}<Icon path="m9 6 6 6-6 6"/></button>)}
-            </> : tab === 0 ? <>
-                <label>Название проекта<input maxLength={100} value={fields.name} onChange={e => set({...fields,name:e.target.value})} /></label>
+            </> : preview ? <ProjectPreview fields={fields} company={companies.find(c => c.id === fields.company)}
+                stages={stages} cover={cover === undefined ? project?.cover : cover || undefined}
+                file={file?.name || (file === undefined && project?.file ? 'Материалы прикреплены' : undefined)}
+                examples={project?.examples} /> : tab === 0 ? <>
+                <label>Название проекта<input id="project-name" placeholder="Например, Лаборатория сортировок" maxLength={100}
+                    value={fields.name} onChange={e => set({...fields,name:e.target.value})} /></label>
                 <div className="company-pick">
-                    <label>Компания<select value={fields.company} onChange={e => set({...fields,company:+e.target.value})}>
+                    <label>Компания<select id="project-company" value={fields.company} onChange={e => set({...fields,company:+e.target.value})}>
                         <option value={0}>Выберите компанию</option>
                         {companies.map(c => <option value={c.id} key={c.id}>{c.name}</option>)}
                     </select></label>
-                    <button className="subtle" aria-label="Добавить компанию" onClick={() => edit({})}><Icon path="M12 4v16M4 12h16"/></button>
+                    <button className="subtle" aria-label="Добавить компанию" title="Добавить компанию"
+                        onClick={() => {alert('');edit({})}}><Icon path="M12 4v16M4 12h16"/></button>
                 </div>
-                <label>Сложность<select value={fields.difficulty} onChange={e => set({...fields,difficulty:e.target.value})}>
-                    <option value="easy">Лёгкий</option><option value="medium">Средний</option><option value="hard">Сложный</option>
-                </select></label>
-                <label>Описание<textarea rows={4} maxLength={1000} value={fields.description} onChange={e => set({...fields,description:e.target.value})}/></label>
-            </> : tab === 1 ? <>
-                {!stages.length && <p>Разделите проект на этапы. Для публикации нужен хотя бы один</p>}
-                {stages.map((s,i) => <section key={i} className="stage">
-                    <div className="actions"><strong>Этап {i+1}</strong>
-                        <button aria-label="Выше" disabled={!i} onClick={() => move(i,-1)}><Icon path="M12 20V4m-7 7 7-7 7 7"/></button>
-                        <button aria-label="Ниже" disabled={i === stages.length-1} onClick={() => move(i,1)}><Icon path="M12 4v16m-7-7 7 7 7-7"/></button>
-                        <button aria-label="Удалить этап" onClick={() => move(i,0)}><Icon path="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></button>
+                <div role="group" aria-label="Сложность"><strong>Сложность</strong>
+                    <div className="levels">
+                        {Object.entries(levels).map(([key,label]) => <button key={key} data-level={key}
+                            aria-pressed={fields.difficulty === key} onClick={() => {set({...fields,difficulty:key});mark(true)}}>{label}</button>)}
                     </div>
-                    <label>Название этапа<input maxLength={30} value={s.name} onChange={e => update(i,{name:e.target.value})}/></label>
-                    <label>Задание<textarea maxLength={1000} value={s.description} onChange={e => update(i,{description:e.target.value})}/></label>
-                    <label>Баллы · от 1 до 100<input type="number" inputMode="numeric" min="1" max="100" value={s.points} onChange={e => update(i,{points:e.target.value})}/></label>
-                </section>)}
-                <button className="subtle" disabled={stages.length >= 50} onClick={() => {
-                    change([...stages,{name:'',description:'',points:'10'}]); mark(true)
-                    requestAnimationFrame(() => body.current?.querySelectorAll('input')[stages.length*2]?.focus())
-                }}>+ Добавить этап</button>
+                </div>
+                <WritingField id="project-description" label="Описание" value={fields.description} rows={7}
+                    placeholder="Для кого этот проект, какую задачу он решает и что получится в итоге"
+                    onChange={description => set({...fields,description})}/>
+            </> : tab === 1 ? <>
+                <div className="stage-summary">
+                    <strong>Этапов — {stages.length}</strong><span>Всего баллов — {total}</span>
+                </div>
+                {!stages.length && <div className="stage-empty">
+                    <strong>С чего начнёт ученик?</strong>
+                    <p>Разделите работу на шаги. Для каждого укажите задание и количество баллов от 1 до 100</p>
+                </div>}
+                {removed.length > 0 && <button className="subtle undo-stage" disabled={stages.length >= 50} onClick={restore}>
+                    Вернуть этап «{removed[removed.length-1].stage.name || 'Новый этап'}»
+                </button>}
+                {stages.map((s,i) => <StagePanel key={s.key} stage={s} index={i} count={stages.length}
+                    open={expanded === s.key} toggle={() => expand(expanded === s.key ? undefined : s.key)}
+                    move={offset => move(i,offset)} update={patch => update(i,patch)} />)}
+                <button className="subtle" id="add-stage" disabled={stages.length >= 50} onClick={addStage}>
+                    <Icon path="M12 4v16M4 12h16"/>{stages.length >= 50 ? 'Достигнут лимит в 50 этапов' : 'Добавить этап'}
+                </button>
             </> : <>
-                <p>Общий размер файлов — до 9 МБ</p>
-                <Attachment kind="cover" original={project?.cover} value={cover} onChange={value => {setCover(value);mark(true)}} />
-                <Attachment kind="file" original={project?.file} value={file} onChange={value => {setFile(value);mark(true)}} />
-                <label>Структура кода<textarea maxLength={1000} value={fields.code_structure} onChange={e => set({...fields,code_structure:e.target.value})}/></label>
-                <label>Критерии оценивания<textarea maxLength={1000} value={fields.assessment_criteria} onChange={e => set({...fields,assessment_criteria:e.target.value})}/></label>
+                <div className="file-budget" data-over={bytes > limit}>
+                    <strong>Новые файлы</strong>
+                    <span aria-live="polite">{size} из 9 МБ</span>
+                    <progress max={limit} value={bytes} aria-label="Размер новых файлов"/>
+                    {bytes > limit && <span>Уменьшите размер обложки или материалов</span>}
+                </div>
+                <Attachment kind="cover" original={project?.cover} value={cover} onChange={value => {setCover(value);mark(true);alert('')}} />
+                <Attachment kind="file" original={project?.file} value={file} onChange={value => {setFile(value);mark(true);alert('')}} />
+                <WritingField label="Структура кода" value={fields.code_structure}
+                    placeholder="Какие модули нужны и как они связаны"
+                    onChange={code_structure => set({...fields,code_structure})}/>
+                <WritingField label="Критерии оценивания" value={fields.assessment_criteria}
+                    placeholder="Что проверит преподаватель и как получить высшую оценку"
+                    onChange={assessment_criteria => set({...fields,assessment_criteria})}/>
             </>}
         </fieldset>
         {error && <div className="edit-error" role="alert">{error.replace(/\.$/, '')}</div>}
         {companies && <div className="actions edit-footer">
-            {busy ? <button disabled className="accent"><CircularProgress size={16} color="inherit"/>Отправляем…</button> :
-            company ? <><button className="subtle" onClick={dismiss}>Отмена</button><button className="accent" onClick={saveCompany}>Сохранить</button></> :
-            companiesOnly ? <button className="accent" onClick={() => edit({})}>Добавить компанию</button> : <>
-                <button className="subtle" onClick={() => save(draft ? 'draft' : 'archived')}>
-                    {draft ? 'В черновики' : project?.status === 'published' ? 'В архив' : 'Сохранить'}</button>
-                <button className="accent" onClick={() => save('published')}>
-                    {project?.status === 'published' ? 'Сохранить' : 'Опубликовать'}</button>
+            {company ? <>
+                <button className="subtle" disabled={busy} onClick={dismiss}>Отмена</button>
+                <button className="accent" disabled={busy} aria-busy={busy} onClick={saveCompany}>
+                    {busy ? 'Сохраняем…' : 'Сохранить'}
+                </button>
+            </> : companiesOnly ? <button className="accent" onClick={() => edit({})}>Добавить компанию</button> : <>
+                <button className="subtle" disabled={busy} aria-busy={saving === secondary} onClick={() => save(secondary)}>
+                    {saving === secondary ? 'Сохраняем…' : draft ? 'В черновики' : project?.status === 'published' ? 'В архив' : 'Сохранить'}
+                </button>
+                <button className="accent" disabled={busy} aria-busy={saving === 'published'} onClick={() => save('published')}>
+                    {saving === 'published' ? 'Сохраняем…' : project?.status === 'published' ? 'Сохранить' : 'Опубликовать'}
+                </button>
             </>}
         </div>}
     </Dialog>

@@ -1,9 +1,9 @@
 .editor.MuiDialog-root .MuiDialog-paper {background:var(--paper);color:var(--ink);width:min(640px,95%);height:min(790px,92dvh);max-height:96dvh;overflow:hidden}
-.editor .MuiDialogTitle-root button,.stage button {display:grid;place-items:center;width:44px;height:44px;border-radius:12px}
+.editor .MuiDialogTitle-root button,.stage-tools button:not(.subtle) {display:grid;place-items:center;width:44px;height:44px;border-radius:12px}
 .editor.MuiDialog-root .MuiDialogTitle-root {align-items:center;padding:14px 20px}
 .editor .segments {margin:0 20px;background:var(--base);flex:none}
 .editor .segments button {flex:1}
-.editor fieldset,.stage,.editor label {display:flex;flex-direction:column;gap:14px;min-width:0}
+.editor fieldset,.stage-body,.editor label {display:flex;flex-direction:column;gap:14px;min-width:0}
 .editor fieldset {margin:0;border:none;padding:20px;overflow:auto;overscroll-behavior:contain;scroll-padding-block:12px;flex:1;min-height:0;overflow-wrap:anywhere}
 .editor fieldset>* {flex:none}
 .editor label {font-weight:750;font-size:14px;gap:6px}
@@ -14,10 +14,6 @@
 .editor button:not(.accent):enabled:hover {background:var(--tint)}
 .company-pick {display:grid;grid-template-columns:1fr 48px;align-items:end;gap:8px}
 .company-pick button {height:48px;padding:0;background:var(--tint)}
-.stage {padding:14px;background:var(--base);border-radius:18px}
-.stage {gap:10px;padding-top:6px}
-.stage .actions {gap:0}
-.stage strong {margin-right:auto}
 .edit-footer {padding:14px 20px;border-top:1px solid var(--line)}
 .edit-footer>* {flex:1}
 .edit-error {padding:10px 20px;background:var(--tint);font-size:14px;font-weight:700;overflow:auto;max-height:20dvh}
@@ -66,3 +62,79 @@
 }
 .editor .company-form>label:last-child {flex:1 0 auto}
 .company-form textarea {flex:1;min-height:132px}
+
+.project-editor.MuiDialog-root .MuiDialog-paper {width:min(720px,100%);margin-inline:auto}
+.project-editor fieldset {font-size:14px;gap:16px}
+.project-editor .MuiDialogTitle-root .preview-switch {
+ display:flex;align-items:center;justify-content:center;gap:7px;width:auto;padding-inline:12px;
+ color:var(--ink);background:var(--base);font-size:14px;font-weight:750
+}
+.project-editor .preview-switch svg {color:var(--brand)}
+.project-editor .levels {display:grid;grid-template-columns:repeat(3,1fr);margin:7px 0 0}
+.project-editor .levels button {padding:6px;border-radius:12px}
+.project-editor .levels button[aria-pressed=true] {border-color:var(--dot);background:var(--wash);color:var(--tone)}
+.project-editor .company-pick {grid-template-columns:minmax(0,1fr) 48px}
+.project-editor .company-pick button {color:var(--brand)}
+.project-editor .segments,.edit-footer,.editor .MuiDialogTitle-root {flex-shrink:0}
+.writing-head,.writing-meta,.stage-summary,.stage-tools,.file-budget {
+ display:flex;align-items:center;justify-content:space-between;gap:10px
+}
+.writing-head button,.writing-meta summary {min-height:40px;padding:8px 4px;border-radius:8px;color:var(--muted);font-size:13px;font-weight:700;cursor:pointer}
+.writing-meta {align-items:baseline;color:var(--muted);font-size:13px}
+.writing-meta span {white-space:nowrap;font-variant-numeric:tabular-nums}
+.writing textarea {display:block}
+.text-preview {padding:14px;background:var(--base);border-radius:12px}
+.writing {margin-block:-8px}
+.stage-summary,.file-budget {font-size:15px;font-variant-numeric:tabular-nums}
+.stage-summary span,.file-budget span {font-size:14px;color:var(--muted)}
+.stage-empty {text-align:center;background:var(--base);padding:36px 16px;border-radius:18px}
+.stage-empty strong {font-size:18px}
+.stage-empty p {max-width:380px;margin:6px auto 0}
+.stage {border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.stage[data-open=true] {border-color:var(--brand)}
+.stage-head {display:flex;align-items:center;gap:12px;width:100%;padding:12px;text-align:left}
+.stage-head strong {flex:1;min-width:0;font-size:15px;overflow-wrap:anywhere}
+.stage-head span:first-child {background:var(--tint);display:grid;place-items:center;min-width:34px;height:34px;border-radius:10px;font-weight:800}
+.stage-head span:last-of-type {color:var(--muted);white-space:nowrap}
+.stage-head:focus-visible {outline-offset:-3px}
+.stage[data-open=true] .stage-head {background:var(--tint)}
+.stage-body {padding:16px}
+.stage-line {display:grid;grid-template-columns:minmax(0,1fr) 94px;gap:12px}
+.stage-tools {gap:4px;border-top:1px solid var(--line);padding-top:10px}
+.stage-tools .subtle {margin-left:auto}
+.stage-tools button:disabled {opacity:.3}
+#add-stage {border:1px dashed var(--brand);background:var(--tint)}
+.file-budget {flex-wrap:wrap}
+.file-budget progress {width:100%;height:6px;appearance:none;background:var(--line);border-radius:8px;overflow:hidden;border:none}
+.file-budget[data-over=true] span {color:var(--ink);font-weight:800}
+.project-preview {font-size:16px}
+.project-preview h2,.project-preview h3 {margin:20px 0 10px}
+.project-preview details {border-top:1px solid var(--line)}
+.project-preview summary {padding:13px 0;cursor:pointer;font-weight:750}
+.project-preview details[open] {padding-bottom:12px}
+.preview-file {padding:12px;background:var(--base);margin-top:16px;border-radius:12px}
+@media (max-width:560px) {
+ .project-editor .MuiDialogTitle-root {gap:4px;font-size:18px}
+ .project-editor .preview-switch span {display:none}
+ .project-editor .levels {gap:5px}
+ .project-editor .levels button {font-size:12px;gap:4px;padding:3px}
+ .stage-line {grid-template-columns:minmax(0,1fr) 68px;gap:8px}
+ .stage-body {padding:12px}
+ .stage-head {gap:8px;padding:10px}
+ .stage-head strong,.project-preview {font-size:14px}
+ .stage-tools button.subtle {padding:8px;font-size:13px}
+ .writing-head button {font-size:12px}
+ .writing textarea {max-height:36dvh}
+ .stage-summary,.stage-summary span {font-size:13px}
+}
+
+.file-budget progress::-webkit-progress-bar {background:var(--line)}
+.file-budget progress::-webkit-progress-value {background:var(--brand)}
+.file-budget progress::-moz-progress-bar {background:var(--brand)}
+.editor .edit-footer [aria-busy=true] {gap:0;opacity:1}
+.project-editor .edit-footer button {min-width:0}
+.project-editor .stage-head svg {flex:none}
+@media (max-width:375px) {
+ .project-editor .edit-footer {gap:6px;padding:10px}
+ .project-editor .edit-footer button {font-size:12px}
+}
