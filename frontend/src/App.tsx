@@ -3,13 +3,13 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import '@fontsource-variable/manrope'
 import './App.css'
 import { IdWelcome } from './idWelcome/IdWelcome'
-import { lazy, Suspense, useContext } from 'react'
+import { lazy, Suspense, useContext, useSyncExternalStore } from 'react'
 import { Context } from './main'
 import { observer } from 'mobx-react-lite'
 import { idFailed, idStart, signedOut } from './http'
 import logo from './assets/logo_innoprog_projects.svg'
 import AllProjects, { Banner } from './pages/AllProjects'
-import { Button, useMediaQuery, createTheme, ThemeProvider } from '@mui/material'
+import { Button, createTheme, ThemeProvider } from '@mui/material'
 import PageSkeleton from './components/PageSkeleton'
 import Header from './components/Header'
 
@@ -34,9 +34,15 @@ const makeTheme = (dark: boolean) => createTheme({
     },
 });
 
+function subscribeTheme(update: () => void) {
+    window.addEventListener('innoprog:appearance', update)
+    return () => window.removeEventListener('innoprog:appearance', update)
+}
+
 const themes = { dark: makeTheme(true), light: makeTheme(false) }
 function App() {
-    const theme = themes[useMediaQuery('(prefers-color-scheme: dark)') ? 'dark' : 'light']
+    const dark = useSyncExternalStore(subscribeTheme, () => document.documentElement.dataset.theme === 'dark')
+    const theme = themes[dark ? 'dark' : 'light']
     const { store } = useContext(Context)
     const loggedOut = location.pathname === signedOut || store.signingOut && !store.profile
     return (

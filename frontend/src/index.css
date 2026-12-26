@@ -14,8 +14,7 @@
   -webkit-font-smoothing: antialiased;
   scrollbar-gutter: stable;
 }
-@media (prefers-color-scheme:dark) {
-  :root {
+:root[data-theme="dark"] {
     color-scheme: dark;
     --base: #14151e;
     --paper: #1e202d;
@@ -24,9 +23,8 @@
     --line: #323546;
     --tint: rgba(156,120,255,.18);
   }
-  .brand img, .session-page img {filter: brightness(0) invert(1)}
-  #root .soft-line {background-image: linear-gradient(105deg,#333549 35%,#42465e 50%,#333549 65%)}
-}
+:root[data-theme="dark"] .brand img, :root[data-theme="dark"] .session-page img {filter: brightness(0) invert(1)}
+:root[data-theme="dark"] #root .soft-line {background-image: linear-gradient(105deg,#333549 35%,#42465e 50%,#333549 65%)}
 * {box-sizing:border-box}
 body,h1,h2,p {margin:0}
 body {background:var(--base);line-height:1.55}

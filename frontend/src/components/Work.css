@@ -109,3 +109,5 @@
  .grade-context>strong {font-size:16px}
  .grade-context>span {font-size:13px}
 }
+
+:root[data-theme="dark"] .stage-track [data-done=true] {background:#173d33;color:#91efbf}
