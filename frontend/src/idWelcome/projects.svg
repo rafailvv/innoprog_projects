@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" viewBox="0 0 360 360">
+  <defs>
+    <radialGradient id="halo"><stop stop-color="#9c78ff" stop-opacity=".24"/><stop offset="1" stop-color="#9c78ff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gloss" x1=".2" y1="-.52" x2=".49" y2="2.85">
+      <stop stop-color="#fff"/>
+      <stop offset=".29" stop-color="#9c78ff"/>
+      <stop offset="1" stop-color="#201c2d"/>
+    </linearGradient>
+    <filter id="shade" x="-80%" y="-80%" width="260%" height="260%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="11" flood-color="#9c78ff" flood-opacity=".18"/>
+    </filter>
+  </defs>
+  <circle fill="url(#halo)" cx="180" cy="180" r="180"/>
+  <g fill="none" stroke="#9c78ff" stroke-opacity=".2">
+    <circle cx="180" cy="180" r="173" stroke-opacity=".11"/>
+    <circle cx="180" cy="180" r="137"/>
+    <circle cx="180" cy="180" r="101"/>
+  </g>
+  <g fill="#9c78ff">
+    <circle cx="77" cy="89" r="5"/><circle cx="147" cy="84" r="5"/>
+    <circle cx="351" cy="207" r="3.5" opacity=".45"/><circle cx="88" cy="327" r="3.5" opacity=".45"/>
+  </g>
+  <path d="M180 102h25q53 0 53 53v50q0 53-53 53h-50q-53 0-53-53v-50q0-53 53-53z" fill="#fff" filter="url(#shade)"/>
+  <path fill="#201c2d" d="M117 180h14l17 23h-14zm95-23h14l17 23h-14z"/>
+  <path fill="#9c78ff" d="M117 180h14l17-23h-14zm95 23h14l17-23h-14z"/>
+  <g transform="translate(152.8 152.8) scale(.85)" fill="url(#gloss)"><path d="m32 0 29 15-29 15L3 15Z"/><path d="M2 19 30 34v30L2 48Zm60 0L34 34v30l28-16Z"/><path fill="#201c2d" opacity=".085" d="M62 19 34 34v30l28-16Z"/><path d="m16 8 29 15v13l5-3V20L21 5Z" fill="#fff" opacity=".65"/></g>
+  <circle cx="280" cy="76" r="30" fill="#9c78ff" filter="url(#shade)"/>
+  <svg x="264.5" y="60.5" width="31" height="31" viewBox="0 0 24 24" color="#fff" fill="currentColor"><path d="M1 6q0-3 3-3h5l3 3h8q3 0 3 3v9q0 3-3 3H4q-3 0-3-3Z"/></svg>
+  <circle cx="51" cy="225" r="27" fill="#fff" filter="url(#shade)"/>
+  <svg x="38.5" y="212.5" width="25" height="25" viewBox="0 0 24 24" color="#9c78ff" fill="currentColor"><path d="m6 7-5 5 5 5m12-10 5 5-5 5M14 3l-4 18" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <circle cx="270" cy="295" r="26" fill="#fff" filter="url(#shade)"/>
+  <svg x="257.5" y="282.5" width="25" height="25" viewBox="0 0 24 24" color="#9c78ff" fill="currentColor"><path d="m3.5 12 5.3 5.4 11.5-12" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.3"/></svg>
+</svg>

@@ -1,0 +1,153 @@
+/* Standalone sign-in, independent of dashboard layout and button rules */
+main.id-welcome {
+  --brand: #9c78ff;
+  --canvas: #fcfcfd;
+  --ink: #17161c;
+  --muted: #6b6b75;
+  --alert: #b43146;
+  --art: clamp(172px, 42dvh, 360px);
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  min-height: 100dvh;
+  height: 100dvh;
+  overflow: auto;
+  margin: 0;
+  padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: linear-gradient(180deg, rgb(156 120 255 / 9%), transparent 58%), var(--canvas);
+  color: var(--ink);
+  text-align: center;
+  font-family: -apple-system, BlinkMacSystemFont, "Manrope Variable", Manrope, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.id-welcome .iw-layout {
+  width: min(100%, 470px);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  margin: auto;
+}
+.id-welcome .iw-brand {
+  width: clamp(122px, 18dvh, 148px);
+  max-width: 55%;
+  aspect-ratio: 1028 / 247;
+  margin-bottom: clamp(18px, 6dvh, 62px);
+}
+.id-welcome .iw-brand img, .id-welcome .iw-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 0;
+}
+.id-welcome .iw-brand .iw-dark { display: none; }
+.id-welcome .iw-art {
+  position: relative;
+  width: min(100%, var(--art));
+  aspect-ratio: 1;
+  margin-bottom: clamp(10px, 1.8dvh, 18px);
+}
+.id-welcome .iw-art .iw-mark {
+  width: 34.8%;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.id-welcome h1.iw-heading {
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
+  font: 800 clamp(25px, 8.25vw, 36px)/1.16 ui-rounded, "SF Pro Rounded", "Manrope Variable", Manrope, system-ui, sans-serif;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.id-welcome .iw-heading[data-long] { font-size: clamp(20px, 6.8vw, 31px); }
+.id-welcome p.iw-description {
+  margin: clamp(10px, 1.6dvh, 15px) auto 0;
+  color: var(--muted);
+  font-size: clamp(15px, 4.3vw, 17px);
+  font-weight: 450;
+  white-space: pre-line;
+  text-wrap: balance;
+  letter-spacing: -.01em;
+  line-height: 1.42;
+}
+.id-welcome .iw-actions {
+  width: min(100%, 354px);
+  display: grid;
+  gap: 14px;
+  margin-top: clamp(25px, 6.8dvh, 66px);
+  grid-template-columns: minmax(0, 1fr);
+}
+.id-welcome .iw-alert {
+  font-size: 15px; font-weight: 500; line-height: 1.45;
+  color: var(--alert);
+  margin: 0;
+}
+main.id-welcome .iw-action,
+main.id-welcome .iw-action:is(:link,:visited,:hover,:focus,:active) {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 56px;
+  padding: 12px 10px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 0;
+  color: #ffffff;
+  background: var(--brand);
+  box-shadow: none;
+  border: none;
+  border-radius: 18px;
+  font: 650 clamp(14px, 4.35vw, 17px)/1.32 -apple-system, BlinkMacSystemFont, "Manrope Variable", Manrope, "Segoe UI", sans-serif;
+  letter-spacing: -.015em;
+  text-decoration: none;
+  text-transform: none;
+  text-align: center;
+  cursor: pointer;
+}
+main.id-welcome .iw-action svg { display: block; width: 20px; height: 20px; flex: none; fill: currentColor; stroke: none; }
+main.id-welcome .iw-action:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+main.id-welcome .iw-action:hover:not(:disabled) { box-shadow: 0 6px 22px rgb(156 120 255 / 28%); }
+main.id-welcome .iw-action:active:not(:disabled) { box-shadow: inset 0 0 0 40px rgb(0 0 0 / 8%); }
+main.id-welcome .iw-action:disabled { cursor: progress; opacity: .8; }
+@media (max-height: 660px) {
+  main.id-welcome { --art: clamp(126px, 37dvh, 240px); }
+  .id-welcome .iw-brand { margin-bottom: 20px; }
+  .id-welcome .iw-actions { margin-top: 24px; }
+}
+@media (max-height: 500px) and (min-width: 560px) {
+  .id-welcome .iw-layout {
+    width: min(100%, 790px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    justify-items: center;
+    column-gap: 4vw;
+  }
+  .id-welcome .iw-art { grid-column: 1; grid-row: 1 / 5; width: min(100%, 74dvh); margin: 0; }
+  .id-welcome .iw-heading { font-size: clamp(23px, 4vw, 32px); }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance="light"]):not([data-theme="light"]) main.id-welcome {
+    --canvas: #15151c;
+    --ink: #ffffff;
+    --muted: #bab9c6;
+    --alert: #ffabb7;
+  }
+  :root:not([data-appearance="light"]):not([data-theme="light"]) .id-welcome .iw-brand .iw-light { display: none; }
+  :root:not([data-appearance="light"]):not([data-theme="light"]) .id-welcome .iw-brand .iw-dark { display: block; }
+}
+:is([data-appearance="dark"], [data-theme="dark"]) main.id-welcome {
+  --canvas: #15151c;
+  --ink: #ffffff;
+  --muted: #bab9c6;
+  --alert: #ffabb7;
+}
+:is([data-appearance="dark"], [data-theme="dark"]) .id-welcome .iw-brand .iw-light { display: none; }
+:is([data-appearance="dark"], [data-theme="dark"]) .id-welcome .iw-brand .iw-dark { display: block; }

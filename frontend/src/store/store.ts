@@ -1,3 +1,4 @@
+import { accountPreview, hasNoIdSession } from '../http/accountPreview';
 import { isAxiosError } from 'axios';
 import { makeAutoObservable, runInAction } from 'mobx';
 import { idStart, signedOut } from '../http';
@@ -18,9 +19,7 @@ export default class Store {
         const timer = setTimeout(() => controller.abort(), 4500);
         let next = null;
         try {
-            const response = await fetch('https://api.innoprog.ru/platform/session/id/account-preview', {
-                method: 'POST', credentials: 'include', cache: 'no-store', signal: controller.signal,
-            });
+            const response = await accountPreview(controller.signal);
             const data = response.status === 200 ? await response.json() : null;
             // Another tab can switch the platform session while this tab is open.
             if (data?.profile_key !== key) return;
@@ -39,6 +38,7 @@ export default class Store {
             }
         }
     }
+    showWelcome = false;
     restoring = true;
     signingOut = false;
     logoutFailed = false;
@@ -52,7 +52,7 @@ export default class Store {
         return Boolean(this.profile);
     }
 
-    async checkAuth() {
+    async checkAuth(initial = false) {
         if (this.checking || this.signingOut) return;
         this.checking = true;
         this.restoring = true;
@@ -73,6 +73,14 @@ export default class Store {
             });
         } catch (error) {
             if (isAxiosError(error) && [401, 403].includes(error.response?.status ?? 0)) {
+                if (initial && error.response?.status === 401 && await hasNoIdSession()) {
+                    runInAction(() => {
+                        this.showWelcome = true;
+                        this.restoring = false;
+                        this.checking = false;
+                    });
+                    return;
+                }
                 window.location.replace(idStart);
                 return;
             }

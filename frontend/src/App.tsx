@@ -2,6 +2,7 @@ import { CatalogLevels } from './components/Levels'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import '@fontsource-variable/manrope'
 import './App.css'
+import { IdWelcome } from './idWelcome/IdWelcome'
 import { lazy, Suspense, useContext } from 'react'
 import { Context } from './main'
 import { observer } from 'mobx-react-lite'
@@ -40,16 +41,13 @@ function App() {
     const loggedOut = location.pathname === signedOut || store.signingOut && !store.profile
     return (
         <ThemeProvider theme={theme}>
-            {loggedOut || idFailed || (!store.restoring && !store.isAuth) ? (
+            {loggedOut || idFailed || store.showWelcome ? (
+                <IdWelcome href={idStart} error={idFailed ? 'Не удалось войти через INNOPROG ID' : undefined} />
+            ) : !store.restoring && !store.isAuth ? (
                 <main className="session-page">
                     <img width="220" height="80" src={logo} alt="INNOPROG Projects" />
-                    {loggedOut || idFailed ? <>
-                        <h1>{idFailed ? 'Не удалось войти через INNOPROG ID' : 'Вы вышли из Проектов'}</h1>
-                        <Button variant="contained" href={idStart}>Войти через INNOPROG ID</Button>
-                    </> : <>
-                        <h1 role="alert">Не удалось проверить вход</h1>
-                        <Button variant="contained" onClick={() => store.checkAuth()}>Повторить</Button>
-                    </>}
+                    <h1 role="alert">Не удалось проверить вход</h1>
+                    <Button variant="contained" onClick={() => store.checkAuth()}>Повторить</Button>
                 </main>
             ) : <BrowserRouter><Header />
                 <Suspense fallback={<Pending />}>

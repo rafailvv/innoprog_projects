@@ -12,7 +12,7 @@ interface State {
 
 const store = new Store();
 if (!idFailed && location.pathname !== signedOut) {
-  void store.checkAuth();
+  void store.checkAuth(true);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && store.isAuth) void store.refreshPortrait();
   });
