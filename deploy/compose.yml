@@ -1,10 +1,7 @@
 services:
   web:
     image: innoprog-projects:${REVISION:?SHA required}
-    build:
-      context: ..
-      args:
-        REVISION: ${REVISION}
+    pull_policy: never
     labels:
       org.opencontainers.image.revision: ${REVISION}
     ports:

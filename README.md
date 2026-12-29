@@ -23,8 +23,8 @@ Web application for the INNOPROG company for the practice of projects in the fie
 директории с правами 0600. Переменные перечислены в backend/backend/settings.py.
 Секрет клиента настраивается также в провайдере. Не добавляйте его в сборку.
 
-Из чистого checkout на Edge запустите `deploy/bootstrap.sh FULL_SHA`.
-Сценарий берёт блокировку обслуживания, собирает обе части, применяет миграции,
+Из чистого checkout на Edge запустите `INNOPROG_PREBUILT_DIGEST=sha256:… deploy/bootstrap.sh FULL_SHA`
+Сценарий берёт блокировку обслуживания, проверяет загруженный образ, применяет миграции,
 проверяет локальный API и подготавливает проверку домена. После настройки DNS
 повторите с флагом `--public` для получения сертификата и проверки HTTPS.
 Сценарий рассчитан только на первый запуск. Он отказывается заменять другую
@@ -34,13 +34,13 @@ Web application for the INNOPROG company for the practice of projects in the fie
 ## Обновление
 
 В чистом checkout на Edge после fast-forward на отправленный main запустите
-`deploy/update.sh NEW_FULL_SHA LIVE_FULL_SHA`. Второй аргумент берётся из
+`INNOPROG_PREBUILT_DIGEST=sha256:… deploy/update.sh NEW_FULL_SHA LIVE_FULL_SHA` Второй аргумент берётся из
 `https://projects.innoprog.ru/revision.txt`. Сценарий чередует внутренние порты
 18920 и 18921, проверяет API, файлы и отсутствие доступа для гостя. До успешного
 завершения проверок предыдущий контейнер остаётся запущенным. При наличии
 неприменённых миграций выпуск останавливается до переключения.
 
-Для выпуска без сборки на Edge заранее загрузите образ без тегов из доверенной
+По регламенту `innoprog-infrastructure/docs/external-images.md` заранее загрузите образ без тегов из доверенной
 сборки Linux/amd64 с аргументом `REVISION=NEW_FULL_SHA` и передайте только
 на время запуска `INNOPROG_PREBUILT_DIGEST=sha256:… deploy/update.sh NEW_FULL_SHA LIVE_FULL_SHA`
 Значение берётся из Docker Image ID сборки (64 строчные шестнадцатеричные цифры
@@ -48,7 +48,9 @@ Web application for the INNOPROG company for the practice of projects in the fie
 Скрипт сверяет ID, платформу и метку ревизии до назначения тега, сохраняет
 существующие теги и проверяет ID нового контейнера перед переключением
 Пустое или неверное значение останавливает выпуск без попытки локальной сборки
-При отсутствии переменной по-прежнему используется `compose build web`
+Без digest выпуск также останавливается, Compose не собирает и не загружает образы
+Только для аварийной сборки после проверки свободного места удалите переменную digest из окружения и задайте `INNOPROG_ALLOW_LOCAL_BUILD=1` на один запуск с полным SHA из origin/main
+При ошибке после переключения update.sh возвращает прежний слот без сборки и проверяет его версию и API
 Локальные проверки выпуска без Docker выполняются командой `bash deploy/test-update.sh`
 
 Шапка запрашивает отображаемое имя и фото через account-preview на API платформы.

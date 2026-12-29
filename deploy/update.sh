@@ -4,11 +4,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export REVISION=${1:?full pushed SHA}
 old=${2:?current live SHA}
-[[ $REVISION =~ ^[a-f0-9]{40}$ && $old =~ ^[a-f0-9]{40}$ && $old != "$REVISION" ]]
+[[ $REVISION =~ ^[a-f0-9]{40}$ && $old =~ ^[a-f0-9]{40}$ && $old != "$REVISION" ]] || exit 1
+source deploy/release-image.sh
+validate_image_request
 exec 8<>/run/lock/innoprog/production-maintenance.lock
 flock -w 900 8
 git fetch -q origin main
-[[ $(git rev-parse FETCH_HEAD) == "$REVISION" && $(git rev-parse HEAD) == "$REVISION" && -z $(git status --porcelain) ]]
+checkout_status=$(git status --porcelain)
+[[ $(git rev-parse FETCH_HEAD) == "$REVISION" && $(git rev-parse HEAD) == "$REVISION" && -z $checkout_status ]] || exit 1
 git merge-base --is-ancestor "$old" "$REVISION"
 host=projects.innoprog.ru
 site=/etc/nginx/sites-enabled/$host
@@ -23,7 +26,7 @@ probe(){ curl --max-time 8 -fsS "https://$host/$1"; }
 revision(){ probe revision.txt | grep -Fxq "$1"; }
 healthy(){
   [[ $(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}} {{.State.Health.Status}} {{.Config.Image}}' "$1") == "$2 healthy innoprog-projects:$2" ]] || return 1
-  if [[ $2 == "$REVISION" && ${INNOPROG_PREBUILT_DIGEST+x} ]]; then
+  if [[ $2 == "$REVISION" ]]; then
     [[ $(docker inspect -f '{{.Image}}' "$1") == "$INNOPROG_PREBUILT_DIGEST" ]] || return 1
   fi
 }
@@ -44,23 +47,7 @@ healthy "$previous" "$old"
 [[ $(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' "$previous") == "$PWD/deploy/compose.yml" ]]
 compose(){ sudo -n env REVISION="$REVISION" SLOT_PORT="$SLOT_PORT" docker compose -p "$target" -f deploy/compose.yml "$@"; }
 [[ -z $(compose ps -aq web) && -z $(ss -lntH "( sport = :$SLOT_PORT )") ]]
-if [[ ${INNOPROG_PREBUILT_DIGEST+x} ]]; then
-  digest=$INNOPROG_PREBUILT_DIGEST
-  tag=innoprog-projects:$REVISION
-  [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || { echo 'Invalid prebuilt image ID' >&2; exit 1; }
-  metadata=$(docker image inspect --format '{{.Id}} {{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$digest")
-  [[ $metadata == "$digest linux/amd64 $REVISION" ]] || { echo 'Prebuilt image mismatch' >&2; exit 1; }
-  existing=$(docker image ls --no-trunc --quiet "$tag")
-  if [[ -z $existing ]]; then
-    docker image tag "$digest" "$tag"
-  elif [[ $existing != "$digest" ]]; then
-    echo "Refusing to overwrite $tag" >&2
-    exit 1
-  fi
-  [[ $(docker image inspect --format '{{.Id}}' "$tag") == "$digest" ]] || { echo 'Unexpected tagged image ID' >&2; exit 1; }
-else
-  compose build web
-fi
+prepare_image
 compose run --rm --no-deps web python manage.py check --deploy --fail-level ERROR
 if [[ ${3:-} == --catalog-0002 ]]; then
   compose run --rm --no-deps web python manage.py showmigrations lite | grep -Fx ' [ ] 0002_catalog_editing'

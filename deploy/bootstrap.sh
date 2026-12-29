@@ -3,11 +3,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export REVISION=${1:?full pushed SHA} SLOT_PORT=18920
-[[ $REVISION =~ ^[a-f0-9]{40}$ && $(git rev-parse HEAD) == "$REVISION" && -z $(git status --porcelain) ]]
-git fetch -q origin main
-[[ $(git rev-parse FETCH_HEAD) == "$REVISION" ]]
+source deploy/release-image.sh
+validate_image_request
 exec 8<>/run/lock/innoprog/production-maintenance.lock
 flock -w 900 8
+checkout_status=$(git status --porcelain)
+[[ $REVISION =~ ^[a-f0-9]{40}$ && $(git rev-parse HEAD) == "$REVISION" && -z $checkout_status ]] || exit 1
+git fetch -q origin main
+[[ $(git rev-parse FETCH_HEAD) == "$REVISION" ]] || exit 1
 base=/opt/innoprog/data/projects
 host=projects.innoprog.ru
 site=/etc/nginx/sites-enabled/projects.innoprog.ru
@@ -18,13 +21,16 @@ if [[ -z $(compose ps -aq web) ]]; then
   [[ -z $(ss -lntH '( sport = :18920 )') ]]
   sudo -n install -d -m 755 "$base"
   sudo -n install -d -m 750 -o 10001 -g 10001 "$base/media"
-  compose build web
+  prepare_image
   compose run --rm --no-deps web python manage.py check --deploy --fail-level ERROR
   compose run --rm --no-deps web python manage.py migrate --noinput
   compose up --wait --wait-timeout 120 -d --no-build web
 fi
 id=$(compose ps -q web)
 [[ $(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}} {{.State.Health.Status}}' "$id") == "$REVISION healthy" ]]
+if [[ ${INNOPROG_PREBUILT_DIGEST+x} ]]; then
+  [[ $(docker inspect -f '{{.Image}}' "$id") == "$INNOPROG_PREBUILT_DIGEST" ]]
+fi
 curl -fsS -H "Host: $host" http://127.0.0.1:18920/api/health/ -o /dev/null
 if [[ ! -e $release ]]; then
   stage=$(sudo -n mktemp -d "$base/.stage-XXXXXXXX")

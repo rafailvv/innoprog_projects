@@ -10,19 +10,28 @@ if [[ $# == 2 ]]; then
   scenario=$1
   tmp=$2
   log(){ echo "$*" >>"$tmp/events"; }
+  unset INNOPROG_ALLOW_LOCAL_BUILD
   export INNOPROG_PREBUILT_DIGEST=$image
   case $scenario in
-    local) unset INNOPROG_PREBUILT_DIGEST ;;
+    local|wrong_head) unset INNOPROG_PREBUILT_DIGEST; export INNOPROG_ALLOW_LOCAL_BUILD=1 ;;
+    absent) unset INNOPROG_PREBUILT_DIGEST ;;
+    bad_flag) unset INNOPROG_PREBUILT_DIGEST; export INNOPROG_ALLOW_LOCAL_BUILD=true ;;
+    both) export INNOPROG_ALLOW_LOCAL_BUILD=1 ;;
     empty) INNOPROG_PREBUILT_DIGEST='' ;;
     invalid) INNOPROG_PREBUILT_DIGEST=latest ;;
   esac
   flock(){ :; }
   ss(){ :; }
   sleep(){ :; }
-  git(){ if [[ $1 == rev-parse ]]; then echo "$new"; fi; }
+  git(){
+    if [[ $1 == rev-parse ]]; then
+      if [[ $scenario == wrong_head ]]; then echo "$live"; else echo "$new"; fi
+    fi
+  }
   docker(){
     log "$@"
     case "$*" in
+      "build --quiet --platform linux/amd64 --build-arg REVISION=$new -") cat >/dev/null; echo "$image" ;;
       'inspect -f {{.Id}} innoprog-projects-web-1') echo previous ;;
       *config_files*) echo "$PWD/deploy/compose.yml" ;;
       *Health.Status*previous) echo "$live healthy innoprog-projects:$live" ;;
@@ -30,6 +39,7 @@ if [[ $# == 2 ]]; then
       'port previous 8000/tcp') echo 127.0.0.1:18920 ;;
       'image inspect --format {{.Id}} innoprog-projects:'"$new")
         if [[ $scenario == wrong_tag ]]; then echo "$other"; else echo "$image"; fi ;;
+      'image inspect --format {{.Id}} '"$image") echo "$image" ;;
       'image inspect '*"$image")
         case $scenario in
           missing) return 1 ;;
@@ -89,18 +99,19 @@ sed 's|/run/lock/innoprog/production-maintenance.lock|"$tmp/lock"|;s|^base=.*|ba
 fail(){ echo "Failed: $scenario $*" >&2; cat "$tmp/output" "$tmp/events" >&2; exit 1; }
 expect(){ grep -Fxq "$*" "$tmp/events" || fail "expected $*"; }
 reject(){ if grep -Fq "$*" "$tmp/events"; then fail "unexpected $*"; fi; }
-for scenario in local prebuilt retry empty invalid missing revision platform digest conflict unavailable wrong_tag wrong_container rollback; do
+for scenario in absent bad_flag both wrong_head local prebuilt retry empty invalid missing revision platform digest conflict unavailable wrong_tag wrong_container rollback; do
   : >"$tmp/events"
   echo "$live" >"$tmp/current"
   result=0
   bash deploy/test-update.sh "$scenario" "$tmp" >"$tmp/output" 2>&1 || result=$?
-  if [[ $scenario == local ]]; then expect compose build web; reject 'image '; else reject 'compose build web'; fi
+  reject 'compose build web'
+  if [[ $scenario == local ]]; then expect "build --quiet --platform linux/amd64 --build-arg REVISION=$new -"; else reject 'build --quiet'; fi
   case $scenario in
     local|prebuilt|retry)
       [[ $result == 0 && $(cat "$tmp/current") == "$new" ]] || fail
       expect 'compose run --rm --no-deps web python manage.py migrate --check'
       expect 'rm previous'
-      if [[ $scenario == prebuilt ]]; then expect "image tag $image innoprog-projects:$new"; else reject 'image tag'; fi ;;
+      if [[ $scenario != retry ]]; then expect "image tag $image innoprog-projects:$new"; else reject 'image tag'; fi ;;
     *)
       [[ $result != 0 && $(cat "$tmp/current") == "$live" ]] || fail
       reject 'stop -t 45 previous'
